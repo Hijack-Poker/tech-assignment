@@ -10,7 +10,11 @@ import { NotFoundFilter } from '../src/filters/not-found.filter';
  * Runs against live DynamoDB-local and Redis — requires seeded data.
  * Verifies that Platinum players are downgraded exactly one tier (to Gold)
  * with tier floor protection, and that downgrade notifications are created.
+ *
+ * Skip when Docker services are not running (CI or local-only test runs).
  */
+const SKIP = !process.env.DYNAMODB_ENDPOINT;
+const describeE2E = SKIP ? describe.skip : describe;
 
 function request(
   server: http.Server,
@@ -67,7 +71,7 @@ interface Notification {
   [key: string]: unknown;
 }
 
-describe('Monthly Reset — Tier Downgrade (e2e)', () => {
+describeE2E('Monthly Reset — Tier Downgrade (e2e)', () => {
   let app: INestApplication;
 
   beforeAll(async () => {

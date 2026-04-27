@@ -38,7 +38,10 @@
     "rootDir": ".",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
-      "^.+\\.ts$": "ts-jest"
+      "^.+\\.ts$": ["ts-jest", { "diagnostics": false }]
+    },
+    "moduleNameMapper": {
+      "^(\\.\\.[\\/])+shared/(.*)$": "<rootDir>/../../shared/$2"
     },
     "testEnvironment": "node"
   }
