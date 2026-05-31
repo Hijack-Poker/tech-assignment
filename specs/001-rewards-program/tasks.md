@@ -125,14 +125,14 @@ ledger/tier; request another player's data → 403.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T032 [P] [US3] Integration test for player-scope + summary/history in `serverless-v2/services/rewards-api/test/player-rewards.e2e-spec.ts` (correct shapes; pagination no dup/skip; cross-player → 403)
+- [X] T032 [P] [US3] Integration test for player-scope + summary/history in `serverless-v2/services/rewards-api/test/player-rewards.e2e-spec.ts` (correct shapes; pagination no dup/skip; cross-player → 403)
 - [ ] T033 [P] [US3] Frontend test for SummaryCard + HistoryTable in `serverless-v2/services/rewards-frontend/src/features/summary/SummaryCard.test.tsx`
 
 ### Implementation for User Story 3
 
-- [ ] T034 [P] [US3] Player rewards service in `serverless-v2/services/rewards-api/src/modules/dashboard/dashboard.service.ts` (summary with pointsToNextTier/progressPct; history via transactions repo; timeline last 6 months)
-- [ ] T035 [US3] Player controller endpoints `GET /api/v1/player/rewards`, `/rewards/history`, `/rewards/timeline` in `serverless-v2/services/rewards-api/src/modules/dashboard/player.controller.ts` (auth + player-scope guards)
-- [ ] T036 [US3] Web BFF `GET /api/v1/dashboard/summary` in `serverless-v2/services/rewards-api/src/modules/dashboard/dashboard.controller.ts` + `dashboard.module.ts` (composes summary + top-10 + ownRank + unreadCount)
+- [X] T034 [P] [US3] Player rewards service in `serverless-v2/services/rewards-api/src/modules/dashboard/dashboard.service.ts` (summary with pointsToNextTier/progressPct; history via transactions repo; timeline last 6 months)
+- [X] T035 [US3] Player controller endpoints `GET /api/v1/player/rewards`, `/rewards/history`, `/rewards/timeline` in `serverless-v2/services/rewards-api/src/modules/dashboard/player.controller.ts` (auth + player-scope guards)
+- [X] T036 [US3] Web BFF `GET /api/v1/dashboard/summary` in `serverless-v2/services/rewards-api/src/modules/dashboard/dashboard.controller.ts` + `dashboard.module.ts` (composes summary + top-10 + ownRank + unreadCount)
 - [ ] T037 [P] [US3] RTK Query endpoints (rewards, history, timeline, dashboardSummary) in `serverless-v2/services/rewards-frontend/src/api/rewardsApi.ts`
 - [ ] T038 [P] [US3] SummaryCard component in `serverless-v2/services/rewards-frontend/src/features/summary/SummaryCard.tsx` (tier badge, monthly points, progress bar)
 - [ ] T039 [P] [US3] HistoryTable (paginated) in `serverless-v2/services/rewards-frontend/src/features/history/HistoryTable.tsx`
@@ -153,15 +153,15 @@ own rank even when outside top 100.
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T042 [P] [US4] Unit tests for ranking + tie-break in `serverless-v2/services/rewards-api/src/modules/leaderboard/leaderboard.service.spec.ts` (sort desc; equal points → earliest reachedAt; ownRank outside top)
-- [ ] T043 [P] [US4] Integration test in `serverless-v2/services/rewards-api/test/leaderboard.e2e-spec.ts` (top-N + ownRank for out-of-top player)
+- [X] T042 [P] [US4] Unit tests for ranking + tie-break in `serverless-v2/services/rewards-api/src/modules/leaderboard/leaderboard.service.spec.ts` (sort desc; equal points → earliest reachedAt; ownRank outside top)
+- [X] T043 [P] [US4] Integration test in `serverless-v2/services/rewards-api/test/leaderboard.e2e-spec.ts` (top-N + ownRank for out-of-top player)
 
 ### Implementation for User Story 4
 
-- [ ] T044 [P] [US4] Leaderboard repository in `serverless-v2/services/rewards-api/src/modules/leaderboard/leaderboard.repository.ts` (upsert per (monthKey, playerId); query by monthKey)
-- [ ] T045 [US4] Leaderboard service in `serverless-v2/services/rewards-api/src/modules/leaderboard/leaderboard.service.ts` (in-memory sort + tie-break, rank assignment, ownRank) + `leaderboard.module.ts`
-- [ ] T046 [US4] `GET /api/v1/leaderboard` controller in `serverless-v2/services/rewards-api/src/modules/leaderboard/leaderboard.controller.ts` (player-scoped for ownRank)
-- [ ] T047 [US4] Wire leaderboard projection update into `points.service.ts` award path (upsert leaderboard row with monthlyPoints + reachedAt; additive — depends on T024, T044)
+- [X] T044 [P] [US4] Leaderboard repository in `serverless-v2/services/rewards-api/src/modules/leaderboard/leaderboard.repository.ts` (upsert per (monthKey, playerId); query by monthKey)
+- [X] T045 [US4] Leaderboard service in `serverless-v2/services/rewards-api/src/modules/leaderboard/leaderboard.service.ts` (in-memory sort + tie-break, rank assignment, ownRank) + `leaderboard.module.ts`
+- [X] T046 [US4] `GET /api/v1/leaderboard` controller in `serverless-v2/services/rewards-api/src/modules/leaderboard/leaderboard.controller.ts` (player-scoped for ownRank)
+- [X] T047 [US4] Wire leaderboard projection update into `points.service.ts` award path (upsert leaderboard row with monthlyPoints + reachedAt; additive — depends on T024, T044)
 - [ ] T048 [P] [US4] RTK Query leaderboard endpoint + LeaderboardWidget in `serverless-v2/services/rewards-frontend/src/features/leaderboard/LeaderboardWidget.tsx` (top-10 + own rank); wire into Dashboard
 
 **Checkpoint**: Leaderboard accurate and ranked; own rank visible outside top 100.
@@ -178,14 +178,14 @@ tier override with expiry, enriched admin leaderboard, and the manual monthly-re
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T049 [P] [US6] Integration test in `serverless-v2/services/rewards-api/test/admin.e2e-spec.ts` (adjust → adjustment ledger + tier re-eval + monthly floor ≥ 0; override reflects until expiry; reset downgrades)
+- [X] T049 [P] [US6] Integration test in `serverless-v2/services/rewards-api/test/admin.e2e-spec.ts` (adjust → adjustment ledger + tier re-eval + monthly floor ≥ 0; override reflects until expiry; reset downgrades)
 
 ### Implementation for User Story 6
 
-- [ ] T050 [P] [US6] Adjust + override DTOs in `serverless-v2/services/rewards-api/src/modules/admin/dto/` (`adjust-points.dto.ts` non-zero points + required reason; `tier-override.dto.ts` tier + expiresAt)
-- [ ] T051 [US6] Admin service in `serverless-v2/services/rewards-api/src/modules/admin/admin.service.ts` (profile read; adjust via ledger + counter + tier eval; override persist; enriched leaderboard; invoke monthly reset) — depends on T024, T029, T031, T045
-- [ ] T052 [US6] Admin controller in `serverless-v2/services/rewards-api/src/modules/admin/admin.controller.ts` + `admin.module.ts` (`GET /admin/players/:id/rewards`, `POST /admin/points/adjust`, `POST /admin/tier/override`, `GET /admin/leaderboard`, `POST /admin/maintenance/monthly-reset`; admin guard)
-- [ ] T053 [US6] Apply tier override in summary/award reads (`effectiveTier` honors unexpired override) in `dashboard.service.ts` and `points.service.ts`
+- [X] T050 [P] [US6] Adjust + override DTOs in `serverless-v2/services/rewards-api/src/modules/admin/dto/` (`adjust-points.dto.ts` non-zero points + required reason; `tier-override.dto.ts` tier + expiresAt)
+- [X] T051 [US6] Admin service in `serverless-v2/services/rewards-api/src/modules/admin/admin.service.ts` (profile read; adjust via ledger + counter + tier eval; override persist; enriched leaderboard; invoke monthly reset) — depends on T024, T029, T031, T045
+- [X] T052 [US6] Admin controller in `serverless-v2/services/rewards-api/src/modules/admin/admin.controller.ts` + `admin.module.ts` (`GET /admin/players/:id/rewards`, `POST /admin/points/adjust`, `POST /admin/tier/override`, `GET /admin/leaderboard`, `POST /admin/maintenance/monthly-reset`; admin guard)
+- [X] T053 [US6] Apply tier override in summary/award reads (`effectiveTier` honors unexpired override) in `dashboard.service.ts` and `points.service.ts`
 
 **Checkpoint**: Operators can inspect, adjust, override, and run monthly reset.
 
@@ -201,13 +201,13 @@ matches non-dismissed; dismiss decrements and is idempotent.
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T054 [P] [US5] Unit/integration test in `serverless-v2/services/rewards-api/test/notifications.e2e-spec.ts` (unread filter; unread count = non-dismissed; dismiss idempotent, count never negative)
+- [X] T054 [P] [US5] Unit/integration test in `serverless-v2/services/rewards-api/test/notifications.e2e-spec.ts` (unread filter; unread count = non-dismissed; dismiss idempotent, count never negative)
 - [ ] T055 [P] [US5] Frontend test for NotificationBell in `serverless-v2/services/rewards-frontend/src/features/notifications/NotificationBell.test.tsx`
 
 ### Implementation for User Story 5
 
-- [ ] T056 [US5] Extend notifications service/repo with `list(unread?)`, `unreadCount()`, `dismiss(id)` (idempotent) in `serverless-v2/services/rewards-api/src/modules/notifications/notifications.service.ts`
-- [ ] T057 [US5] Notifications controller `GET /api/v1/player/notifications`, `/unread-count`, `PATCH /:id/dismiss` in `serverless-v2/services/rewards-api/src/modules/notifications/notifications.controller.ts` (auth + player-scope)
+- [X] T056 [US5] Extend notifications service/repo with `list(unread?)`, `unreadCount()`, `dismiss(id)` (idempotent) in `serverless-v2/services/rewards-api/src/modules/notifications/notifications.service.ts`
+- [X] T057 [US5] Notifications controller `GET /api/v1/player/notifications`, `/unread-count`, `PATCH /:id/dismiss` in `serverless-v2/services/rewards-api/src/modules/notifications/notifications.controller.ts` (auth + player-scope)
 - [ ] T058 [P] [US5] RTK Query notification endpoints + NotificationBell (unread badge, list, dismiss) in `serverless-v2/services/rewards-frontend/src/features/notifications/NotificationBell.tsx`; wire into Dashboard
 
 **Checkpoint**: All six user stories independently functional.
@@ -231,9 +231,9 @@ matches non-dismissed; dismiss decrements and is idempotent.
 phase it should be executed within (not at the end) so story independence is preserved.
 
 - [X] T065 [US2] **Lazy month-rollover** (do during Phase 4): on every award and player read, if the player's stored `monthKey` precedes the current UTC month, roll over first — zero `monthlyPoints`, apply FR-009 floor, set new `monthKey` — before applying the operation. Implement once in `serverless-v2/services/rewards-api/src/modules/tiers/tiers.service.ts` (`ensureCurrentMonth(player)`) and call it from `points.service.ts` and `dashboard.service.ts`. Add a unit test that a stale-month player is rolled over correctly. (fixes U1 / FR-008)
-- [ ] T066 [US6] **Leaderboard upsert on admin changes** (do during Phase 7): after `POST /admin/points/adjust` and `POST /admin/tier/override` mutate points/tier, upsert the player's `rewards-leaderboard` row so rankings don't go stale, in `serverless-v2/services/rewards-api/src/modules/admin/admin.service.ts` (reuse `leaderboard.repository`). (fixes F2)
-- [ ] T067 [P] **Admin auth header** (do during Phase 2, before T052): implement `X-Admin-Token` check against `ADMIN_API_TOKEN` env var in `serverless-v2/services/rewards-api/src/common/auth/admin.guard.ts` (403 on missing/mismatch); add `ADMIN_API_TOKEN=local-admin` to `.env.example` and the `rewards-api` service env in `docker-compose.yml`. (fixes U2)
-- [ ] T068 [US3] **Tier-timeline source** (do during Phase 5, refines T034): build the 6-month timeline from the player's `rewards-leaderboard` rows; emit `tier: null, monthlyPoints: 0` for months with no row so 6 contiguous entries always return, in `serverless-v2/services/rewards-api/src/modules/dashboard/dashboard.service.ts`. (fixes U3)
+- [X] T066 [US6] **Leaderboard upsert on admin changes** (do during Phase 7): after `POST /admin/points/adjust` and `POST /admin/tier/override` mutate points/tier, upsert the player's `rewards-leaderboard` row so rankings don't go stale, in `serverless-v2/services/rewards-api/src/modules/admin/admin.service.ts` (reuse `leaderboard.repository`). (fixes F2)
+- [X] T067 [P] **Admin auth header** (do during Phase 2, before T052): implement `X-Admin-Token` check against `ADMIN_API_TOKEN` env var in `serverless-v2/services/rewards-api/src/common/auth/admin.guard.ts` (403 on missing/mismatch); add `ADMIN_API_TOKEN=local-admin` to `.env.example` and the `rewards-api` service env in `docker-compose.yml`. (fixes U2)
+- [X] T068 [US3] **Tier-timeline source** (do during Phase 5, refines T034): build the 6-month timeline from the player's `rewards-leaderboard` rows; emit `tier: null, monthlyPoints: 0` for months with no row so 6 contiguous entries always return, in `serverless-v2/services/rewards-api/src/modules/dashboard/dashboard.service.ts`. (fixes U3)
 - [ ] T069 [P] **Frontend widget tests** (do during Phases 5–6): add React Testing Library tests for `TierTimeline.test.tsx` and `LeaderboardWidget.test.tsx` under `serverless-v2/services/rewards-frontend/src/features/`. (fixes E1, Constitution II)
 
 ---

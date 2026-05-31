@@ -3,6 +3,7 @@ import { PlayersRepository } from './players.repository';
 import { TransactionsRepository } from './transactions.repository';
 import { TiersService } from '../tiers/tiers.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { LeaderboardRepository } from '../leaderboard/leaderboard.repository';
 import { AwardPointsDto } from './dto/award-points.dto';
 import { PlayerProfile, LedgerEntry } from '../../shared-types';
 import {
@@ -31,6 +32,7 @@ export class PointsService {
     private readonly transactions: TransactionsRepository,
     private readonly tiers: TiersService,
     private readonly notifications: NotificationsService,
+    private readonly leaderboard: LeaderboardRepository,
   ) {}
 
   /** Award points for a played hand (spec FR-001–FR-007, FR-010, FR-018, FR-026). */
@@ -77,6 +79,16 @@ export class PointsService {
 
     const change = await this.tiers.evaluateUpgrade(player, now);
     await this.fireMilestones(player, prevLifetime, player.lifetimePoints);
+
+    // Denormalized leaderboard projection (FR-011 / T047).
+    await this.leaderboard.upsert({
+      monthKey: monthKey(now),
+      playerId: player.playerId,
+      displayName: player.displayName,
+      tier: player.currentTier,
+      monthlyPoints: player.monthlyPoints,
+      reachedAt: now.getTime(),
+    });
 
     return {
       playerId: player.playerId,

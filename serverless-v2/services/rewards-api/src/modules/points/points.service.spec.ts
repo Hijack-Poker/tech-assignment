@@ -3,6 +3,7 @@ import { PlayersRepository } from './players.repository';
 import { TransactionsRepository } from './transactions.repository';
 import { TiersService } from '../tiers/tiers.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { LeaderboardRepository } from '../leaderboard/leaderboard.repository';
 import { PlayerProfile, LedgerEntry } from '../../shared-types';
 
 describe('PointsService.award (FR-001..FR-003, FR-006, FR-026)', () => {
@@ -10,6 +11,7 @@ describe('PointsService.award (FR-001..FR-003, FR-006, FR-026)', () => {
   let transactions: { append: jest.Mock; query: jest.Mock };
   let tiers: jest.Mocked<Pick<TiersService, 'ensureCurrentMonth' | 'effectiveTier' | 'evaluateUpgrade'>>;
   let notifications: jest.Mocked<Pick<NotificationsService, 'create'>>;
+  let leaderboard: { upsert: jest.Mock };
   let service: PointsService;
   let stored: PlayerProfile | null;
 
@@ -29,7 +31,14 @@ describe('PointsService.award (FR-001..FR-003, FR-006, FR-026)', () => {
       evaluateUpgrade: jest.fn(async (p: PlayerProfile) => ({ changed: false, from: p.currentTier, to: p.currentTier })),
     } as never;
     notifications = { create: jest.fn() } as never;
-    service = new PointsService(players as never, transactions as never, tiers as never, notifications as never);
+    leaderboard = { upsert: jest.fn() };
+    service = new PointsService(
+      players as never,
+      transactions as never,
+      tiers as never,
+      notifications as never,
+      leaderboard as never,
+    );
   });
 
   it('sitting-out (dealtIn=false) awards nothing and writes no ledger entry (FR-001)', async () => {
