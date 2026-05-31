@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 
 /**
- * Seed rewards DynamoDB tables with sample data.
+ * Seed rewards DynamoDB tables with sample data matching the implemented data model
+ * (specs/001-rewards-program/data-model.md).
  *
- * Creates 50 players across all tiers with point balances and
- * recent transactions. Run after `docker compose --profile rewards up`.
+ * Populates rewards-players, rewards-transactions (ledger), rewards-leaderboard, and
+ * rewards-notifications so the dashboard, leaderboard, history, and bell all have content.
  *
- * Usage: node scripts/seed-rewards.js
+ * Usage: node scripts/seed-rewards.js   (run after `docker compose --profile rewards up`)
  */
 
 'use strict';
@@ -22,101 +23,142 @@ const client = new DynamoDBClient({
   endpoint: ENDPOINT,
   credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
 });
-const docClient = DynamoDBDocumentClient.from(client, {
-  marshallOptions: { removeUndefinedValues: true },
-});
+const doc = DynamoDBDocumentClient.from(client, { marshallOptions: { removeUndefinedValues: true } });
 
 const TIERS = [
-  { name: 'Bronze', minPoints: 0 },
-  { name: 'Silver', minPoints: 500 },
-  { name: 'Gold', minPoints: 2000 },
-  { name: 'Platinum', minPoints: 10000 },
+  { value: 1, name: 'Bronze', threshold: 0, multiplier: 1.0 },
+  { value: 2, name: 'Silver', threshold: 500, multiplier: 1.25 },
+  { value: 3, name: 'Gold', threshold: 2000, multiplier: 1.5 },
+  { value: 4, name: 'Platinum', threshold: 10000, multiplier: 2.0 },
 ];
 
 const NAMES = [
-  'Ace_High', 'RiverRat', 'PocketKings', 'BluffMaster', 'NutFlush',
-  'CheckRaise', 'FullBoat', 'SetMiner', 'OverBet', 'ValueTown',
-  'FloatPlay', 'TripleBarel', 'SqueezePot', 'ColdCall', 'ThreeWay',
-  'HeadsUp', 'UTG_Open', 'BtnSteal', 'CutOff', 'SmallBlind',
-  'BigBlind', 'Straddle', 'RunItTwice', 'AllInPre', 'SuckOut',
-  'BadBeat', 'CoinFlip', 'Domination', 'DrawingDead', 'Freeroll',
-  'Satellite', 'BountyHunt', 'KnockOut', 'FinalTable', 'BubbleBoy',
-  'ChipLeader', 'ShortStack', 'BigStack', 'MiddleStack', 'DeepRun',
-  'GrindMode', 'NitReg', 'LAG_Life', 'TAG_Player', 'ManiacMode',
-  'RockSolid', 'LooseCall', 'TightFold', 'MixedGame', 'ActionJunkie',
+  'Ace_High', 'RiverRat', 'PocketKings', 'BluffMaster', 'NutFlush', 'CheckRaise', 'FullBoat',
+  'SetMiner', 'OverBet', 'ValueTown', 'FloatPlay', 'TripleBarrel', 'SqueezePot', 'ColdCall',
+  'ThreeWay', 'HeadsUp', 'UTG_Open', 'BtnSteal', 'CutOff', 'SmallBlind', 'BigBlind', 'Straddle',
+  'RunItTwice', 'AllInPre', 'SuckOut', 'BadBeat', 'CoinFlip', 'Domination', 'DrawingDead',
+  'Freeroll', 'Satellite', 'BountyHunt', 'KnockOut', 'FinalTable', 'BubbleBoy', 'ChipLeader',
+  'ShortStack', 'BigStack', 'MiddleStack', 'DeepRun', 'GrindMode', 'NitReg', 'LAG_Life',
+  'TAG_Player', 'ManiacMode', 'RockSolid', 'LooseCall', 'TightFold', 'MixedGame', 'ActionJunkie',
 ];
 
-const REASONS = [
-  'hand_played', 'hand_won', 'tournament_entry', 'daily_login',
-  'tournament_win', 'referral', 'hand_played', 'hand_won',
+const STAKES = [
+  { bb: 0.25, base: 1, label: '0.10/0.25' },
+  { bb: 1.0, base: 2, label: '0.50/1' },
+  { bb: 5.0, base: 5, label: '2/5' },
+  { bb: 10.0, base: 10, label: '5/10' },
 ];
 
-function getTier(points) {
-  for (let i = TIERS.length - 1; i >= 0; i--) {
-    if (points >= TIERS[i].minPoints) return TIERS[i].name;
-  }
-  return 'Bronze';
+const rint = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const pick = (arr) => arr[rint(0, arr.length - 1)];
+
+function tierForPoints(points) {
+  let t = TIERS[0];
+  for (const tier of TIERS) if (points >= tier.threshold) t = tier;
+  return t;
 }
 
-function randomInt(min, max) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
+function monthKey(d) {
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+// ULID-ish id good enough for seed data (sortable by time prefix).
+function id() {
+  return (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).toUpperCase();
 }
 
 async function seed() {
   console.log(`Seeding rewards data to ${ENDPOINT}...`);
-  let playerCount = 0;
-  let txCount = 0;
+  const now = new Date();
+  const mk = monthKey(now);
+  let players = 0,
+    txns = 0,
+    boards = 0,
+    notes = 0;
 
   for (let i = 0; i < 50; i++) {
     const playerId = `player-${String(i + 1).padStart(3, '0')}`;
-    const points = randomInt(0, 20000);
-    const tier = getTier(points);
+    const displayName = NAMES[i];
+    const monthlyPoints = rint(0, 18000);
+    const lifetimePoints = monthlyPoints + rint(0, 40000);
+    const tier = tierForPoints(monthlyPoints);
 
-    // Insert player profile
-    await docClient.send(
+    await doc.send(
       new PutCommand({
         TableName: 'rewards-players',
         Item: {
           playerId,
-          username: NAMES[i],
-          points,
-          tier,
-          totalEarned: points + randomInt(0, 5000),
-          handsPlayed: randomInt(100, 10000),
-          tournamentsPlayed: randomInt(0, 200),
-          createdAt: new Date(Date.now() - randomInt(30, 365) * 86400000).toISOString(),
-          updatedAt: new Date().toISOString(),
+          displayName,
+          email: `${displayName.toLowerCase()}@example.com`,
+          currentTier: tier.value,
+          monthlyPoints,
+          lifetimePoints,
+          tierFloor: Math.max(1, tier.value - 1),
+          monthKey: mk,
+          milestonesAwarded: [500, 1000, 2500, 5000].filter((m) => lifetimePoints >= m),
+          tierOverride: null,
+          createdAt: new Date(now - rint(30, 365) * 86400000).toISOString(),
+          updatedAt: now.toISOString(),
         },
-      })
+      }),
     );
-    playerCount++;
+    players++;
 
-    // Insert 5-15 recent transactions
-    const txCount_ = randomInt(5, 15);
-    for (let j = 0; j < txCount_; j++) {
-      const reason = REASONS[randomInt(0, REASONS.length - 1)];
-      const txPoints = reason === 'tournament_win' ? randomInt(20, 50) :
-                       reason === 'referral' ? 100 :
-                       randomInt(1, 10);
+    // Leaderboard projection for the current month.
+    await doc.send(
+      new PutCommand({
+        TableName: 'rewards-leaderboard',
+        Item: { monthKey: mk, playerId, displayName, tier: tier.value, monthlyPoints, reachedAt: now.getTime() - rint(0, 1e6) },
+      }),
+    );
+    boards++;
 
-      await docClient.send(
+    // Ledger: 5-15 recent gameplay entries.
+    for (let j = 0; j < rint(5, 15); j++) {
+      const stakes = pick(STAKES);
+      const earned = stakes.base * tier.multiplier;
+      await doc.send(
         new PutCommand({
           TableName: 'rewards-transactions',
           Item: {
             playerId,
-            timestamp: Date.now() - randomInt(0, 30 * 86400000) + j, // ensure unique
-            points: txPoints,
-            reason,
-            balanceAfter: points - randomInt(0, txPoints * 5),
+            timestamp: now.getTime() - rint(0, 28 * 86400000) + j,
+            type: 'gameplay',
+            basePoints: stakes.base,
+            multiplier: tier.multiplier,
+            earnedPoints: earned,
+            monthKey: mk,
+            tableId: rint(100, 999),
+            tableStakes: stakes.label,
+            createdAt: new Date(now - rint(0, 28 * 86400000)).toISOString(),
           },
-        })
+        }),
       );
-      txCount++;
+      txns++;
+    }
+
+    // A couple of notifications for higher-tier players.
+    if (tier.value >= 2) {
+      await doc.send(
+        new PutCommand({
+          TableName: 'rewards-notifications',
+          Item: {
+            playerId,
+            notificationId: id(),
+            type: 'tier_upgrade',
+            title: `Congratulations! You've reached ${tier.name} tier`,
+            description: `Your earning multiplier is now ${tier.multiplier}x.`,
+            dismissed: false,
+            createdAt: now.toISOString(),
+          },
+        }),
+      );
+      notes++;
     }
   }
 
-  console.log(`Seeded ${playerCount} players and ${txCount} transactions.`);
-  console.log('Done!');
+  console.log(`Seeded ${players} players, ${txns} ledger entries, ${boards} leaderboard rows, ${notes} notifications.`);
+  console.log('Done! Open the dashboard and log in as e.g. "player-001".');
 }
 
 seed().catch((err) => {

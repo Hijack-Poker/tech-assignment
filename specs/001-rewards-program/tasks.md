@@ -59,8 +59,8 @@ independent implementation and testing.
 - [X] T014 [P] Pagination DTO in `serverless-v2/services/rewards-api/src/common/dto/pagination.dto.ts` (`limit` 1–100 default 20, `offset` ≥ 0)
 - [X] T015 Notifications write capability in `serverless-v2/services/rewards-api/src/modules/notifications/notifications.repository.ts` + `notifications.service.ts` (`create()` only; ULID id) — needed by P1 stories for tier/milestone events
 - [X] T016 Bootstrap app in `serverless-v2/services/rewards-api/src/main.ts` (serverless-http wrap, `ValidationPipe` whitelist+transform, global interceptor + filter) and `src/app.module.ts` (imports DynamoModule, config)
-- [ ] T017 [P] [Frontend] Add RTK Query base API slice in `serverless-v2/services/rewards-frontend/src/api/rewardsApi.ts` (baseUrl `VITE_API_URL`, `X-Player-Id` header) and register reducer/middleware in existing `src/store.ts`
-- [ ] T018 [P] [Frontend] Typed response models in `serverless-v2/services/rewards-frontend/src/api/types.ts` matching contract DTOs
+- [X] T017 [P] [Frontend] Add RTK Query base API slice in `serverless-v2/services/rewards-frontend/src/api/rewardsApi.ts` (baseUrl `VITE_API_URL`, `X-Player-Id` header) and register reducer/middleware in existing `src/store.ts`
+- [X] T018 [P] [Frontend] Typed response models in `serverless-v2/services/rewards-frontend/src/api/types.ts` matching contract DTOs
 
 **Checkpoint**: App boots with envelope/filter/guards; config + rules unit-importable; notifications can be written.
 
@@ -126,18 +126,18 @@ ledger/tier; request another player's data → 403.
 ### Tests for User Story 3 ⚠️
 
 - [X] T032 [P] [US3] Integration test for player-scope + summary/history in `serverless-v2/services/rewards-api/test/player-rewards.e2e-spec.ts` (correct shapes; pagination no dup/skip; cross-player → 403)
-- [ ] T033 [P] [US3] Frontend test for SummaryCard + HistoryTable in `serverless-v2/services/rewards-frontend/src/features/summary/SummaryCard.test.tsx`
+- [X] T033 [P] [US3] Frontend test for SummaryCard + HistoryTable in `serverless-v2/services/rewards-frontend/src/features/summary/SummaryCard.test.tsx`
 
 ### Implementation for User Story 3
 
 - [X] T034 [P] [US3] Player rewards service in `serverless-v2/services/rewards-api/src/modules/dashboard/dashboard.service.ts` (summary with pointsToNextTier/progressPct; history via transactions repo; timeline last 6 months)
 - [X] T035 [US3] Player controller endpoints `GET /api/v1/player/rewards`, `/rewards/history`, `/rewards/timeline` in `serverless-v2/services/rewards-api/src/modules/dashboard/player.controller.ts` (auth + player-scope guards)
 - [X] T036 [US3] Web BFF `GET /api/v1/dashboard/summary` in `serverless-v2/services/rewards-api/src/modules/dashboard/dashboard.controller.ts` + `dashboard.module.ts` (composes summary + top-10 + ownRank + unreadCount)
-- [ ] T037 [P] [US3] RTK Query endpoints (rewards, history, timeline, dashboardSummary) in `serverless-v2/services/rewards-frontend/src/api/rewardsApi.ts`
-- [ ] T038 [P] [US3] SummaryCard component in `serverless-v2/services/rewards-frontend/src/features/summary/SummaryCard.tsx` (tier badge, monthly points, progress bar)
-- [ ] T039 [P] [US3] HistoryTable (paginated) in `serverless-v2/services/rewards-frontend/src/features/history/HistoryTable.tsx`
-- [ ] T040 [P] [US3] TierTimeline (6 months) in `serverless-v2/services/rewards-frontend/src/features/timeline/TierTimeline.tsx`
-- [ ] T041 [US3] Wire components into `serverless-v2/services/rewards-frontend/src/pages/Dashboard.tsx`
+- [X] T037 [P] [US3] RTK Query endpoints (rewards, history, timeline, dashboardSummary) in `serverless-v2/services/rewards-frontend/src/api/rewardsApi.ts`
+- [X] T038 [P] [US3] SummaryCard component in `serverless-v2/services/rewards-frontend/src/features/summary/SummaryCard.tsx` (tier badge, monthly points, progress bar)
+- [X] T039 [P] [US3] HistoryTable (paginated) in `serverless-v2/services/rewards-frontend/src/features/history/HistoryTable.tsx`
+- [X] T040 [P] [US3] TierTimeline (6 months) in `serverless-v2/services/rewards-frontend/src/features/timeline/TierTimeline.tsx`
+- [X] T041 [US3] Wire components into `serverless-v2/services/rewards-frontend/src/pages/Dashboard.tsx`
 
 **Checkpoint**: Authenticated player sees accurate rewards status on web + mobile endpoints.
 
@@ -162,7 +162,7 @@ own rank even when outside top 100.
 - [X] T045 [US4] Leaderboard service in `serverless-v2/services/rewards-api/src/modules/leaderboard/leaderboard.service.ts` (in-memory sort + tie-break, rank assignment, ownRank) + `leaderboard.module.ts`
 - [X] T046 [US4] `GET /api/v1/leaderboard` controller in `serverless-v2/services/rewards-api/src/modules/leaderboard/leaderboard.controller.ts` (player-scoped for ownRank)
 - [X] T047 [US4] Wire leaderboard projection update into `points.service.ts` award path (upsert leaderboard row with monthlyPoints + reachedAt; additive — depends on T024, T044)
-- [ ] T048 [P] [US4] RTK Query leaderboard endpoint + LeaderboardWidget in `serverless-v2/services/rewards-frontend/src/features/leaderboard/LeaderboardWidget.tsx` (top-10 + own rank); wire into Dashboard
+- [X] T048 [P] [US4] RTK Query leaderboard endpoint + LeaderboardWidget in `serverless-v2/services/rewards-frontend/src/features/leaderboard/LeaderboardWidget.tsx` (top-10 + own rank); wire into Dashboard
 
 **Checkpoint**: Leaderboard accurate and ranked; own rank visible outside top 100.
 
@@ -202,13 +202,13 @@ matches non-dismissed; dismiss decrements and is idempotent.
 ### Tests for User Story 5 ⚠️
 
 - [X] T054 [P] [US5] Unit/integration test in `serverless-v2/services/rewards-api/test/notifications.e2e-spec.ts` (unread filter; unread count = non-dismissed; dismiss idempotent, count never negative)
-- [ ] T055 [P] [US5] Frontend test for NotificationBell in `serverless-v2/services/rewards-frontend/src/features/notifications/NotificationBell.test.tsx`
+- [X] T055 [P] [US5] Frontend test for NotificationBell in `serverless-v2/services/rewards-frontend/src/features/notifications/NotificationBell.test.tsx`
 
 ### Implementation for User Story 5
 
 - [X] T056 [US5] Extend notifications service/repo with `list(unread?)`, `unreadCount()`, `dismiss(id)` (idempotent) in `serverless-v2/services/rewards-api/src/modules/notifications/notifications.service.ts`
 - [X] T057 [US5] Notifications controller `GET /api/v1/player/notifications`, `/unread-count`, `PATCH /:id/dismiss` in `serverless-v2/services/rewards-api/src/modules/notifications/notifications.controller.ts` (auth + player-scope)
-- [ ] T058 [P] [US5] RTK Query notification endpoints + NotificationBell (unread badge, list, dismiss) in `serverless-v2/services/rewards-frontend/src/features/notifications/NotificationBell.tsx`; wire into Dashboard
+- [X] T058 [P] [US5] RTK Query notification endpoints + NotificationBell (unread badge, list, dismiss) in `serverless-v2/services/rewards-frontend/src/features/notifications/NotificationBell.tsx`; wire into Dashboard
 
 **Checkpoint**: All six user stories independently functional.
 
@@ -216,12 +216,12 @@ matches non-dismissed; dismiss decrements and is idempotent.
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T059 [P] Extend `scripts/seed-rewards.js` to seed ledger entries, leaderboard rows, and sample notifications (not just player records)
-- [ ] T060 [P] Document API contracts as servable reference (OpenAPI via `@nestjs/swagger` or update `specs/001-rewards-program/contracts/`) and link from `serverless-v2/services/rewards-api/README.md`
-- [ ] T061 [P] Frontend Login/identity wiring in `serverless-v2/services/rewards-frontend/src/pages/Login.tsx` (set `X-Player-Id` for RTK Query)
-- [ ] T062 Performance pass: confirm no DynamoDB `Scan` on hot reads; player counter reads are O(1) (constitution IV)
-- [ ] T063 [P] Run ESLint/Prettier + `npm test` (backend) and frontend tests to green; ensure coverage of points/tier logic does not decrease
-- [ ] T064 Run `specs/001-rewards-program/quickstart.md` validation end-to-end against the acceptance table
+- [X] T059 [P] Extend `scripts/seed-rewards.js` to seed ledger entries, leaderboard rows, and sample notifications (not just player records)
+- [X] T060 [P] Document API contracts as servable reference (OpenAPI via `@nestjs/swagger` or update `specs/001-rewards-program/contracts/`) and link from `serverless-v2/services/rewards-api/README.md`
+- [X] T061 [P] Frontend Login/identity wiring in `serverless-v2/services/rewards-frontend/src/pages/Login.tsx` (set `X-Player-Id` for RTK Query)
+- [X] T062 Performance pass: confirm no DynamoDB `Scan` on hot reads; player counter reads are O(1) (constitution IV)
+- [X] T063 [P] Run ESLint/Prettier + `npm test` (backend) and frontend tests to green; ensure coverage of points/tier logic does not decrease
+- [X] T064 Run `specs/001-rewards-program/quickstart.md` validation end-to-end against the acceptance table
 
 ---
 
@@ -234,7 +234,7 @@ phase it should be executed within (not at the end) so story independence is pre
 - [X] T066 [US6] **Leaderboard upsert on admin changes** (do during Phase 7): after `POST /admin/points/adjust` and `POST /admin/tier/override` mutate points/tier, upsert the player's `rewards-leaderboard` row so rankings don't go stale, in `serverless-v2/services/rewards-api/src/modules/admin/admin.service.ts` (reuse `leaderboard.repository`). (fixes F2)
 - [X] T067 [P] **Admin auth header** (do during Phase 2, before T052): implement `X-Admin-Token` check against `ADMIN_API_TOKEN` env var in `serverless-v2/services/rewards-api/src/common/auth/admin.guard.ts` (403 on missing/mismatch); add `ADMIN_API_TOKEN=local-admin` to `.env.example` and the `rewards-api` service env in `docker-compose.yml`. (fixes U2)
 - [X] T068 [US3] **Tier-timeline source** (do during Phase 5, refines T034): build the 6-month timeline from the player's `rewards-leaderboard` rows; emit `tier: null, monthlyPoints: 0` for months with no row so 6 contiguous entries always return, in `serverless-v2/services/rewards-api/src/modules/dashboard/dashboard.service.ts`. (fixes U3)
-- [ ] T069 [P] **Frontend widget tests** (do during Phases 5–6): add React Testing Library tests for `TierTimeline.test.tsx` and `LeaderboardWidget.test.tsx` under `serverless-v2/services/rewards-frontend/src/features/`. (fixes E1, Constitution II)
+- [X] T069 [P] **Frontend widget tests** (do during Phases 5–6): add React Testing Library tests for `TierTimeline.test.tsx` and `LeaderboardWidget.test.tsx` under `serverless-v2/services/rewards-frontend/src/features/`. (fixes E1, Constitution II)
 
 ---
 

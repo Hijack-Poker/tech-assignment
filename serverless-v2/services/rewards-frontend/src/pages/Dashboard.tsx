@@ -1,33 +1,78 @@
-import { Container, Typography, Paper, Box, Alert } from '@mui/material';
+import { Container, Typography, Box, Grid, Button, Alert, CircularProgress, Stack } from '@mui/material';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
+import { RootState, logout } from '../store';
+import { useGetDashboardQuery } from '../api/rewardsApi';
+import SummaryCard from '../features/summary/SummaryCard';
+import LeaderboardWidget from '../features/leaderboard/LeaderboardWidget';
+import TierTimeline from '../features/timeline/TierTimeline';
+import HistoryTable from '../features/history/HistoryTable';
+import NotificationBell from '../features/notifications/NotificationBell';
 
 function Dashboard() {
+  const playerId = useSelector((s: RootState) => s.auth.playerId);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { data, isLoading, isError, refetch } = useGetDashboardQuery(undefined, { skip: !playerId });
+
+  if (!playerId) return <Navigate to="/login" replace />;
+
+  const handleLogout = () => {
+    localStorage.removeItem('playerId');
+    dispatch(logout());
+    navigate('/login');
+  };
+
   return (
-    <Container maxWidth="lg" sx={{ mt: 4 }}>
-      <Box display="flex" alignItems="center" gap={2} mb={4}>
-        <EmojiEventsIcon sx={{ fontSize: 40, color: 'primary.main' }} />
-        <Typography variant="h4" fontWeight={700}>
-          Rewards Dashboard
-        </Typography>
-      </Box>
+    <Container maxWidth="lg" sx={{ mt: 4, mb: 6 }}>
+      <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
+        <Box display="flex" alignItems="center" gap={1.5}>
+          <EmojiEventsIcon sx={{ fontSize: 36, color: 'primary.main' }} />
+          <Box>
+            <Typography variant="h4" fontWeight={800}>
+              Rewards Dashboard
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              Signed in as {playerId}
+            </Typography>
+          </Box>
+        </Box>
+        <Stack direction="row" alignItems="center" gap={1}>
+          <NotificationBell unreadCount={data?.unreadNotifications ?? 0} />
+          <Button variant="outlined" size="small" onClick={handleLogout}>
+            Log out
+          </Button>
+        </Stack>
+      </Stack>
 
-      <Alert severity="info" sx={{ mb: 3 }}>
-        This is the placeholder dashboard. Build your rewards UI here!
-      </Alert>
+      {isLoading && (
+        <Box display="flex" justifyContent="center" py={6}>
+          <CircularProgress />
+        </Box>
+      )}
+      {isError && (
+        <Alert severity="error" action={<Button onClick={() => refetch()}>Retry</Button>}>
+          Could not load your rewards. Is the API running at the configured URL?
+        </Alert>
+      )}
 
-      <Paper sx={{ p: 4, textAlign: 'center' }}>
-        <Typography variant="h6" color="text.secondary" gutterBottom>
-          Your Challenge
-        </Typography>
-        <Typography variant="body1" color="text.secondary" paragraph>
-          Build a rewards dashboard that displays player tier, points balance,
-          transaction history, and a leaderboard.
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          The API is running at <code>http://localhost:5000</code> — check the
-          challenge docs for the full API contract.
-        </Typography>
-      </Paper>
+      {data && (
+        <Grid container spacing={3}>
+          <Grid item xs={12} md={7}>
+            <SummaryCard summary={data.summary} />
+          </Grid>
+          <Grid item xs={12} md={5}>
+            <LeaderboardWidget top={data.leaderboardTop} ownRank={data.ownRank} />
+          </Grid>
+          <Grid item xs={12}>
+            <TierTimeline />
+          </Grid>
+          <Grid item xs={12}>
+            <HistoryTable />
+          </Grid>
+        </Grid>
+      )}
     </Container>
   );
 }
