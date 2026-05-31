@@ -32,11 +32,11 @@ independent implementation and testing.
 
 **Purpose**: Replace the Express/JS stub with a NestJS TypeScript project and tooling.
 
-- [ ] T001 Replace Express stub with NestJS in `serverless-v2/services/rewards-api/package.json` (add `@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express`, `serverless-http`, `class-validator`, `class-transformer`, `ulid`, `reflect-metadata`, `rxjs`; keep `serverless`/`serverless-offline` v3; add `@nestjs/testing`, `supertest`, `ts-jest`, `@types/*` dev deps)
-- [ ] T002 [P] Add strict `tsconfig.json` + `tsconfig.build.json` + `nest-cli.json` in `serverless-v2/services/rewards-api/` (strict, `experimentalDecorators`, `emitDecoratorMetadata`, target ES2022)
-- [ ] T003 [P] Configure ESLint + Prettier in `serverless-v2/services/rewards-api/.eslintrc.cjs` and `.prettierrc`
-- [ ] T004 [P] Configure Jest (ts-jest) in `serverless-v2/services/rewards-api/jest.config.js` with unit + e2e projects; wire `test`/`test:e2e` scripts in `package.json`
-- [ ] T005 Update `serverless-v2/services/rewards-api/serverless.offline.yml` handler to `dist/main.api` (or ts-node entry) and confirm container `npm install && build && serverless offline` boots on host port 5050
+- [X] T001 Replace Express stub with NestJS in `serverless-v2/services/rewards-api/package.json` (add `@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express`, `serverless-http`, `class-validator`, `class-transformer`, `ulid`, `reflect-metadata`, `rxjs`; keep `serverless`/`serverless-offline` v3; add `@nestjs/testing`, `supertest`, `ts-jest`, `@types/*` dev deps)
+- [X] T002 [P] Add strict `tsconfig.json` + `tsconfig.build.json` + `nest-cli.json` in `serverless-v2/services/rewards-api/` (strict, `experimentalDecorators`, `emitDecoratorMetadata`, target ES2022)
+- [X] T003 [P] Configure ESLint + Prettier in `serverless-v2/services/rewards-api/.eslintrc.cjs` and `.prettierrc`
+- [X] T004 [P] Configure Jest (ts-jest) in `serverless-v2/services/rewards-api/jest.config.js` with unit + e2e projects; wire `test`/`test:e2e` scripts in `package.json`
+- [X] T005 Update `serverless-v2/services/rewards-api/serverless.offline.yml` handler to `dist/main.api` (or ts-node entry) and confirm container `npm install && build && serverless offline` boots on host port 5050
 
 **Checkpoint**: `docker compose --profile rewards up rewards-api` builds and serves `/api/v1/health`.
 
@@ -48,17 +48,17 @@ independent implementation and testing.
 
 **⚠️ CRITICAL**: No user story work begins until this phase is complete.
 
-- [ ] T006 [P] Create DynamoDB provider module in `serverless-v2/services/rewards-api/src/common/dynamo/dynamo.module.ts` + `dynamo.service.ts` (typed `DynamoDBDocumentClient` honoring `DYNAMODB_ENDPOINT`, local creds; mirrors `shared/config/dynamo.js`)
-- [ ] T007 [P] Create rewards config in `serverless-v2/services/rewards-api/src/config/rewards.config.ts` (TIERS 1–4 with thresholds 0/500/2000/10000 + multipliers 1.0/1.25/1.5/2.0; stakes→base-points bands; milestones 500/1k/2.5k/5k; table names)
-- [ ] T008 [P] Pure tier/points helpers in `serverless-v2/services/rewards-api/src/config/rewards.rules.ts` (`tierForMonthlyPoints`, `nextTier`, `basePointsForBigBlind`, `monthKey(dateUtc)`) — no side effects
-- [ ] T009 [P] Shared domain interfaces in `serverless-v2/services/rewards-api/src/shared-types/` (`player.ts`, `transaction.ts`, `notification.ts`, `leaderboard-entry.ts`) per data-model.md
-- [ ] T010 [P] Auth guard stub + decorator in `serverless-v2/services/rewards-api/src/common/auth/auth.guard.ts` and `current-player.decorator.ts` (reads `X-Player-Id`, 401 if missing)
-- [ ] T011 [P] Player-scope guard in `serverless-v2/services/rewards-api/src/common/auth/player-scope.guard.ts` (403 if path/body playerId ≠ identity) and admin guard stub in `admin.guard.ts`
-- [ ] T012 [P] Global success-envelope interceptor in `serverless-v2/services/rewards-api/src/common/interceptors/response.interceptor.ts` (`{ data, meta }`)
-- [ ] T013 [P] Global exception filter in `serverless-v2/services/rewards-api/src/common/filters/all-exceptions.filter.ts` (`{ error, message }`, ISO-8601 UTC, no internal leakage)
-- [ ] T014 [P] Pagination DTO in `serverless-v2/services/rewards-api/src/common/dto/pagination.dto.ts` (`limit` 1–100 default 20, `offset` ≥ 0)
-- [ ] T015 Notifications write capability in `serverless-v2/services/rewards-api/src/modules/notifications/notifications.repository.ts` + `notifications.service.ts` (`create()` only; ULID id) — needed by P1 stories for tier/milestone events
-- [ ] T016 Bootstrap app in `serverless-v2/services/rewards-api/src/main.ts` (serverless-http wrap, `ValidationPipe` whitelist+transform, global interceptor + filter) and `src/app.module.ts` (imports DynamoModule, config)
+- [X] T006 [P] Create DynamoDB provider module in `serverless-v2/services/rewards-api/src/common/dynamo/dynamo.module.ts` + `dynamo.service.ts` (typed `DynamoDBDocumentClient` honoring `DYNAMODB_ENDPOINT`, local creds; mirrors `shared/config/dynamo.js`)
+- [X] T007 [P] Create rewards config in `serverless-v2/services/rewards-api/src/config/rewards.config.ts` (TIERS 1–4 with thresholds 0/500/2000/10000 + multipliers 1.0/1.25/1.5/2.0; stakes→base-points bands; milestones 500/1k/2.5k/5k; table names)
+- [X] T008 [P] Pure tier/points helpers in `serverless-v2/services/rewards-api/src/config/rewards.rules.ts` (`tierForMonthlyPoints`, `nextTier`, `basePointsForBigBlind`, `monthKey(dateUtc)`) — no side effects
+- [X] T009 [P] Shared domain interfaces in `serverless-v2/services/rewards-api/src/shared-types/` (`player.ts`, `transaction.ts`, `notification.ts`, `leaderboard-entry.ts`) per data-model.md
+- [X] T010 [P] Auth guard stub + decorator in `serverless-v2/services/rewards-api/src/common/auth/auth.guard.ts` and `current-player.decorator.ts` (reads `X-Player-Id`, 401 if missing)
+- [X] T011 [P] Player-scope guard in `serverless-v2/services/rewards-api/src/common/auth/player-scope.guard.ts` (403 if path/body playerId ≠ identity) and admin guard stub in `admin.guard.ts`
+- [X] T012 [P] Global success-envelope interceptor in `serverless-v2/services/rewards-api/src/common/interceptors/response.interceptor.ts` (`{ data, meta }`)
+- [X] T013 [P] Global exception filter in `serverless-v2/services/rewards-api/src/common/filters/all-exceptions.filter.ts` (`{ error, message }`, ISO-8601 UTC, no internal leakage)
+- [X] T014 [P] Pagination DTO in `serverless-v2/services/rewards-api/src/common/dto/pagination.dto.ts` (`limit` 1–100 default 20, `offset` ≥ 0)
+- [X] T015 Notifications write capability in `serverless-v2/services/rewards-api/src/modules/notifications/notifications.repository.ts` + `notifications.service.ts` (`create()` only; ULID id) — needed by P1 stories for tier/milestone events
+- [X] T016 Bootstrap app in `serverless-v2/services/rewards-api/src/main.ts` (serverless-http wrap, `ValidationPipe` whitelist+transform, global interceptor + filter) and `src/app.module.ts` (imports DynamoModule, config)
 - [ ] T017 [P] [Frontend] Add RTK Query base API slice in `serverless-v2/services/rewards-frontend/src/api/rewardsApi.ts` (baseUrl `VITE_API_URL`, `X-Player-Id` header) and register reducer/middleware in existing `src/store.ts`
 - [ ] T018 [P] [Frontend] Typed response models in `serverless-v2/services/rewards-frontend/src/api/types.ts` matching contract DTOs
 
@@ -76,17 +76,17 @@ entries + counter updates; `dealtIn:false` → no entry; verify ledger never mut
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T019 [P] [US1] Unit tests for base-points/earned-points calc in `serverless-v2/services/rewards-api/src/modules/points/points.service.spec.ts` (all stakes bands × tier multipliers; sitting-out → 0)
-- [ ] T020 [P] [US1] Integration test for award flow in `serverless-v2/services/rewards-api/test/points-award.e2e-spec.ts` (award → ledger entry + monthly/lifetime; auto-create; append-only)
+- [X] T019 [P] [US1] Unit tests for base-points/earned-points calc in `serverless-v2/services/rewards-api/src/modules/points/points.service.spec.ts` (all stakes bands × tier multipliers; sitting-out → 0)
+- [X] T020 [P] [US1] Integration test for award flow in `serverless-v2/services/rewards-api/test/points-award.e2e-spec.ts` (award → ledger entry + monthly/lifetime; auto-create; append-only)
 
 ### Implementation for User Story 1
 
-- [ ] T021 [P] [US1] Players repository in `serverless-v2/services/rewards-api/src/modules/points/players.repository.ts` (get, putNew at Bronze, atomic counter update with monthlyPoints floor ≥ 0)
-- [ ] T022 [P] [US1] Transactions (ledger) repository in `serverless-v2/services/rewards-api/src/modules/points/transactions.repository.ts` (append-only put; query newest-first)
-- [ ] T023 [US1] Award DTO in `serverless-v2/services/rewards-api/src/modules/points/dto/award-points.dto.ts` (`playerId`, `bigBlind`, `dealtIn` required; `tableId`/`tableStakes`/`handId` optional; class-validator)
-- [ ] T024 [US1] Points service in `serverless-v2/services/rewards-api/src/modules/points/points.service.ts` (calc base→earned, capture multiplier, write ledger, update counters, auto-create profile, milestone check → `notifications.create`) — depends on T015, T021, T022
-- [ ] T025 [US1] Points controller `POST /api/v1/points/award` in `serverless-v2/services/rewards-api/src/modules/points/points.controller.ts` + `points.module.ts` (trusted-caller; returns 201 envelope per contracts/points-api.md)
-- [ ] T026 [US1] Register PointsModule in `app.module.ts` and verify 201/400 responses against contract
+- [X] T021 [P] [US1] Players repository in `serverless-v2/services/rewards-api/src/modules/points/players.repository.ts` (get, putNew at Bronze, atomic counter update with monthlyPoints floor ≥ 0)
+- [X] T022 [P] [US1] Transactions (ledger) repository in `serverless-v2/services/rewards-api/src/modules/points/transactions.repository.ts` (append-only put; query newest-first)
+- [X] T023 [US1] Award DTO in `serverless-v2/services/rewards-api/src/modules/points/dto/award-points.dto.ts` (`playerId`, `bigBlind`, `dealtIn` required; `tableId`/`tableStakes`/`handId` optional; class-validator)
+- [X] T024 [US1] Points service in `serverless-v2/services/rewards-api/src/modules/points/points.service.ts` (calc base→earned, capture multiplier, write ledger, update counters, auto-create profile, milestone check → `notifications.create`) — depends on T015, T021, T022
+- [X] T025 [US1] Points controller `POST /api/v1/points/award` in `serverless-v2/services/rewards-api/src/modules/points/points.controller.ts` + `points.module.ts` (trusted-caller; returns 201 envelope per contracts/points-api.md)
+- [X] T026 [US1] Register PointsModule in `app.module.ts` and verify 201/400 responses against contract
 
 **Checkpoint**: Points award works end-to-end; ledger is append-only; counters correct. MVP demoable.
 
@@ -102,14 +102,14 @@ Platinum player → lands ≥ Gold; every tier change creates a notification.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T027 [P] [US2] Unit tests for progression + reset/floor in `serverless-v2/services/rewards-api/src/modules/tiers/tiers.service.spec.ts` (each threshold; multi-threshold jump; reset from all 4 tiers; Bronze stays Bronze)
-- [ ] T028 [P] [US2] Integration test for tier upgrade on award in `serverless-v2/services/rewards-api/test/tier-progression.e2e-spec.ts` (cross 500 → Silver, next award uses 1.25x; notification created)
+- [X] T027 [P] [US2] Unit tests for progression + reset/floor in `serverless-v2/services/rewards-api/src/modules/tiers/tiers.service.spec.ts` (each threshold; multi-threshold jump; reset from all 4 tiers; Bronze stays Bronze)
+- [X] T028 [P] [US2] Integration test for tier upgrade on award in `serverless-v2/services/rewards-api/test/tier-progression.e2e-spec.ts` (cross 500 → Silver, next award uses 1.25x; notification created)
 
 ### Implementation for User Story 2
 
-- [ ] T029 [P] [US2] Tiers service in `serverless-v2/services/rewards-api/src/modules/tiers/tiers.service.ts` (`evaluate(player)` upgrade detection; `reset(player)` = max(Bronze, prevPeak−1), zero monthly, keep lifetime, set tierFloor) + `tiers.module.ts`
-- [ ] T030 [US2] Wire tier evaluation into `points.service.ts` award path: upgrade immediately on threshold, persist `currentTier`/`lastTierChangeAt`, create `tier_upgrade` notification (depends on T024, T029)
-- [ ] T031 [US2] Monthly reset operation invokable from a service method (`tiers.service.reset` across players) creating `tier_downgrade` notifications; expose trigger wiring for the admin endpoint in US6
+- [X] T029 [P] [US2] Tiers service in `serverless-v2/services/rewards-api/src/modules/tiers/tiers.service.ts` (`evaluate(player)` upgrade detection; `reset(player)` = max(Bronze, prevPeak−1), zero monthly, keep lifetime, set tierFloor) + `tiers.module.ts`
+- [X] T030 [US2] Wire tier evaluation into `points.service.ts` award path: upgrade immediately on threshold, persist `currentTier`/`lastTierChangeAt`, create `tier_upgrade` notification (depends on T024, T029)
+- [X] T031 [US2] Monthly reset operation invokable from a service method (`tiers.service.reset` across players) creating `tier_downgrade` notifications; expose trigger wiring for the admin endpoint in US6
 
 **Checkpoint**: Tiers upgrade live and reset correctly with floor protection; notifications emitted.
 
@@ -230,7 +230,7 @@ matches non-dismissed; dismiss decrements and is idempotent.
 **Purpose**: Close correctness/coverage gaps found in analysis. Each is annotated with the
 phase it should be executed within (not at the end) so story independence is preserved.
 
-- [ ] T065 [US2] **Lazy month-rollover** (do during Phase 4): on every award and player read, if the player's stored `monthKey` precedes the current UTC month, roll over first — zero `monthlyPoints`, apply FR-009 floor, set new `monthKey` — before applying the operation. Implement once in `serverless-v2/services/rewards-api/src/modules/tiers/tiers.service.ts` (`ensureCurrentMonth(player)`) and call it from `points.service.ts` and `dashboard.service.ts`. Add a unit test that a stale-month player is rolled over correctly. (fixes U1 / FR-008)
+- [X] T065 [US2] **Lazy month-rollover** (do during Phase 4): on every award and player read, if the player's stored `monthKey` precedes the current UTC month, roll over first — zero `monthlyPoints`, apply FR-009 floor, set new `monthKey` — before applying the operation. Implement once in `serverless-v2/services/rewards-api/src/modules/tiers/tiers.service.ts` (`ensureCurrentMonth(player)`) and call it from `points.service.ts` and `dashboard.service.ts`. Add a unit test that a stale-month player is rolled over correctly. (fixes U1 / FR-008)
 - [ ] T066 [US6] **Leaderboard upsert on admin changes** (do during Phase 7): after `POST /admin/points/adjust` and `POST /admin/tier/override` mutate points/tier, upsert the player's `rewards-leaderboard` row so rankings don't go stale, in `serverless-v2/services/rewards-api/src/modules/admin/admin.service.ts` (reuse `leaderboard.repository`). (fixes F2)
 - [ ] T067 [P] **Admin auth header** (do during Phase 2, before T052): implement `X-Admin-Token` check against `ADMIN_API_TOKEN` env var in `serverless-v2/services/rewards-api/src/common/auth/admin.guard.ts` (403 on missing/mismatch); add `ADMIN_API_TOKEN=local-admin` to `.env.example` and the `rewards-api` service env in `docker-compose.yml`. (fixes U2)
 - [ ] T068 [US3] **Tier-timeline source** (do during Phase 5, refines T034): build the 6-month timeline from the player's `rewards-leaderboard` rows; emit `tier: null, monthlyPoints: 0` for months with no row so 6 contiguous entries always return, in `serverless-v2/services/rewards-api/src/modules/dashboard/dashboard.service.ts`. (fixes U3)
