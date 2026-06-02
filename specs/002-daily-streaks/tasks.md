@@ -33,8 +33,8 @@ envelope, exception filter, and DynamoDB provider.
 
 **Purpose**: Streak domain constants and pure rules (no new tooling — rewards-api is set up).
 
-- [ ] T001 [P] Create streak config in `serverless-v2/services/rewards-api/src/config/streaks.config.ts` (MILESTONES [3,7,14,30,60,90]; login/play REWARDS schedule; FREE_FREEZE_PER_MONTH=1; STREAK_DISPLAY_CAP=365; streaks table names with env defaults `streaks-players`/`streaks-activity`/`streaks-rewards`/`streaks-freeze-history`)
-- [ ] T002 [P] Create pure streak rules in `serverless-v2/services/rewards-api/src/config/streaks.rules.ts` (`dayKey(date)`→YYYY-MM-DD UTC, `daysBetween(a,b)`, `nextStreak(prev,lastKey,todayKey,freezeAvailable)`→{streak,usedFreeze,broken}, `milestonesCrossed(prev,next)`, `monthOf(date)`)
+- [X] T001 [P] Create streak config in `serverless-v2/services/rewards-api/src/config/streaks.config.ts` (MILESTONES [3,7,14,30,60,90]; login/play REWARDS schedule; FREE_FREEZE_PER_MONTH=1; STREAK_DISPLAY_CAP=365; streaks table names with env defaults `streaks-players`/`streaks-activity`/`streaks-rewards`/`streaks-freeze-history`)
+- [X] T002 [P] Create pure streak rules in `serverless-v2/services/rewards-api/src/config/streaks.rules.ts` (`dayKey(date)`→YYYY-MM-DD UTC, `daysBetween(a,b)`, `nextStreak(prev,lastKey,todayKey,freezeAvailable)`→{streak,usedFreeze,broken}, `milestonesCrossed(prev,next)`, `monthOf(date)`)
 
 ---
 
@@ -44,9 +44,9 @@ envelope, exception filter, and DynamoDB provider.
 
 **⚠️ CRITICAL**: No user-story work begins until this phase is complete.
 
-- [ ] T003 [P] Add streak domain interfaces in `serverless-v2/services/rewards-api/src/shared-types/streaks.ts` (StreakProfile, DailyActivity, StreakReward, FreezeRecord) per data-model.md
-- [ ] T004 Streaks repository in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.repository.ts` (streaks-players get/put/update; streaks-activity put/get/queryMonth via PK+SK-between)
-- [ ] T005 StreaksModule scaffold in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.module.ts` and register it in `src/app.module.ts` (imports PointsModule for the integration seam)
+- [X] T003 [P] Add streak domain interfaces in `serverless-v2/services/rewards-api/src/shared-types/streaks.ts` (StreakProfile, DailyActivity, StreakReward, FreezeRecord) per data-model.md
+- [X] T004 Streaks repository in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.repository.ts` (streaks-players get/put/update; streaks-activity put/get/queryMonth via PK+SK-between)
+- [X] T005 StreaksModule scaffold in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.module.ts` and register it in `src/app.module.ts` (imports PointsModule for the integration seam)
 
 **Checkpoint**: Streak profile/activity can be read/written; module loads in the app.
 
@@ -62,13 +62,13 @@ skip a day → resets to 1; best retained.
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T006 [P] [US1] Unit tests for streak transition + dayKey in `serverless-v2/services/rewards-api/src/config/streaks.rules.spec.ts` (consecutive/missed/same-day/gap>2/new-player; UTC boundary)
-- [ ] T007 [P] [US1] Integration test for check-in across days in `serverless-v2/services/rewards-api/test/streaks-checkin.e2e-spec.ts` (increment, idempotent same-day, reset, best update)
+- [X] T006 [P] [US1] Unit tests for streak transition + dayKey in `serverless-v2/services/rewards-api/src/config/streaks.rules.spec.ts` (consecutive/missed/same-day/gap>2/new-player; UTC boundary)
+- [X] T007 [P] [US1] Integration test for check-in across days in `serverless-v2/services/rewards-api/test/streaks-checkin.e2e-spec.ts` (increment, idempotent same-day, reset, best update)
 
 ### Implementation for User Story 1
 
-- [ ] T008 [US1] `StreaksService.checkIn(playerId, now)` in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.service.ts` (idempotent per day; apply login transition; update best; write/merge daily activity row; **on reset, backfill a streak-broken activity row for each missed day** per FR-006; new player → 1)
-- [ ] T009 [US1] Check-in DTO + StreaksController `POST /api/v1/player/streaks/check-in` and `GET /api/v1/player/streaks` (state + next login/play milestones; **cap returned streak values at 365** per FR-004) in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.controller.ts` (AuthGuard + player scope)
+- [X] T008 [US1] `StreaksService.checkIn(playerId, now)` in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.service.ts` (idempotent per day; apply login transition; update best; write/merge daily activity row; **on reset, backfill a streak-broken activity row for each missed day** per FR-006; new player → 1)
+- [X] T009 [US1] Check-in DTO + StreaksController `POST /api/v1/player/streaks/check-in` and `GET /api/v1/player/streaks` (state + next login/play milestones; **cap returned streak values at 365** per FR-004) in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.controller.ts` (AuthGuard + player scope)
 
 **Checkpoint**: Login streak works end-to-end and is independently demoable.
 
@@ -84,12 +84,12 @@ increment; skipped day → reset.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T010 [P] [US2] Integration test for hand-completed → play streak in `serverless-v2/services/rewards-api/test/streaks-play.e2e-spec.ts` (advance once/day, idempotent, reset)
+- [X] T010 [P] [US2] Integration test for hand-completed → play streak in `serverless-v2/services/rewards-api/test/streaks-play.e2e-spec.ts` (advance once/day, idempotent, reset)
 
 ### Implementation for User Story 2
 
-- [ ] T011 [US2] `StreaksService.recordHand(playerId, completedAt)` in `streaks.service.ts` (idempotent per day; play transition; best; activity row `played=true`)
-- [ ] T012 [US2] Hand-completed DTO + `StreaksInternalController` `POST /internal/streaks/hand-completed` in `serverless-v2/services/rewards-api/src/modules/streaks/streaks-internal.controller.ts` (trusted caller; not player-scoped)
+- [X] T011 [US2] `StreaksService.recordHand(playerId, completedAt)` in `streaks.service.ts` (idempotent per day; play transition; best; activity row `played=true`)
+- [X] T012 [US2] Hand-completed DTO + `StreaksInternalController` `POST /internal/streaks/hand-completed` in `serverless-v2/services/rewards-api/src/modules/streaks/streaks-internal.controller.ts` (trusted caller; not player-scoped)
 
 **Checkpoint**: Play streak advances from hand events independently of login.
 
@@ -105,15 +105,15 @@ increment; skipped day → reset.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T013 [P] [US3] Regression test for the seam in `serverless-v2/services/rewards-api/src/modules/points/points.service.spec.ts` (`creditBonus` writes a bonus entry, bumps monthly+lifetime, triggers tier eval)
-- [ ] T014 [P] [US3] Unit test milestone detection + once-per-cycle in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.service.spec.ts` (each threshold; no duplicate in a cycle; re-earn after reset)
-- [ ] T015 [P] [US3] Integration test the full linkage in `serverless-v2/services/rewards-api/test/streaks-rewards.e2e-spec.ts` (milestone → streaks-rewards row + bonus in rewards-transactions + rewards balance increase + tier re-eval per contracts/integration.md; **assert a repeat same-day check-in does NOT credit a second bonus** — guards the once-per-cycle/idempotency seam, SC-003)
+- [X] T013 [P] [US3] Regression test for the seam in `serverless-v2/services/rewards-api/src/modules/points/points.service.spec.ts` (`creditBonus` writes a bonus entry, bumps monthly+lifetime, triggers tier eval)
+- [X] T014 [P] [US3] Unit test milestone detection + once-per-cycle in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.service.spec.ts` (each threshold; no duplicate in a cycle; re-earn after reset)
+- [X] T015 [P] [US3] Integration test the full linkage in `serverless-v2/services/rewards-api/test/streaks-rewards.e2e-spec.ts` (milestone → streaks-rewards row + bonus in rewards-transactions + rewards balance increase + tier re-eval per contracts/integration.md; **assert a repeat same-day check-in does NOT credit a second bonus** — guards the once-per-cycle/idempotency seam, SC-003)
 
 ### Implementation for User Story 3
 
-- [ ] T016 [US3] Add `creditBonus(playerId, points, reason)` to `serverless-v2/services/rewards-api/src/modules/points/points.service.ts` (append `bonus` ledger entry, update counters, tier eval, leaderboard upsert; export for streaks) — the integration seam
-- [ ] T017 [P] [US3] Streak rewards repository in `serverless-v2/services/rewards-api/src/modules/streaks/streak-rewards.repository.ts` (append-only streaks-rewards; list newest-first)
-- [ ] T018 [US3] Wire milestone handling into `streaks.service.ts` (on check-in/hand: detect crossed milestones not in the cycle set → write reward row → call `PointsService.creditBonus` with reason `streak_<type>_milestone_<days>` → track cycle sets, clear on reset) and add `GET /api/v1/player/streaks/rewards` to the controller (depends on T008, T011, T016, T017)
+- [X] T016 [US3] Add `creditBonus(playerId, points, reason)` to `serverless-v2/services/rewards-api/src/modules/points/points.service.ts` (append `bonus` ledger entry, update counters, tier eval, leaderboard upsert; export for streaks) — the integration seam
+- [X] T017 [P] [US3] Streak rewards repository in `serverless-v2/services/rewards-api/src/modules/streaks/streak-rewards.repository.ts` (append-only streaks-rewards; list newest-first)
+- [X] T018 [US3] Wire milestone handling into `streaks.service.ts` (on check-in/hand: detect crossed milestones not in the cycle set → write reward row → call `PointsService.creditBonus` with reason `streak_<type>_milestone_<days>` → track cycle sets, clear on reset) and add `GET /api/v1/player/streaks/rewards` to the controller (depends on T008, T011, T016, T017)
 
 **Checkpoint**: Streaks feed the rewards economy — the core integration is provable.
 

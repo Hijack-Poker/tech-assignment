@@ -24,7 +24,7 @@ describe('PointsService.award (FR-001..FR-003, FR-006, FR-026)', () => {
       }),
       update: jest.fn(),
     } as never;
-    transactions = { append: jest.fn(), query: jest.fn() };
+    transactions = { append: jest.fn(async (e: { timestamp: number }) => e.timestamp), query: jest.fn() };
     tiers = {
       ensureCurrentMonth: jest.fn(async () => false),
       effectiveTier: jest.fn((p: PlayerProfile) => p.currentTier),
@@ -39,6 +39,22 @@ describe('PointsService.award (FR-001..FR-003, FR-006, FR-026)', () => {
       notifications as never,
       leaderboard as never,
     );
+  });
+
+  it('creditBonus writes a bonus entry, bumps monthly+lifetime, and re-evaluates tier (streaks seam FR-009)', async () => {
+    stored = {
+      playerId: 'p1', displayName: 'P1', currentTier: 1, monthlyPoints: 480, lifetimePoints: 480,
+      tierFloor: 1, monthKey: '2026-06', milestonesAwarded: [], tierOverride: null, createdAt: 'x', updatedAt: 'x',
+    };
+    const res = await service.creditBonus('p1', 150, 'streak_login_milestone_7');
+    const entry = transactions.append.mock.calls[0][0];
+    expect(entry.type).toBe('bonus');
+    expect(entry.earnedPoints).toBe(150);
+    expect(entry.reason).toBe('streak_login_milestone_7');
+    expect(res.monthlyPoints).toBe(630);
+    expect(res.lifetimePoints).toBe(630);
+    expect(tiers.evaluateUpgrade).toHaveBeenCalled(); // tier re-evaluated after the credit
+    expect(typeof res.bonusTxnTimestamp).toBe('number');
   });
 
   it('sitting-out (dealtIn=false) awards nothing and writes no ledger entry (FR-001)', async () => {

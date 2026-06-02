@@ -13,7 +13,7 @@ export class TransactionsRepository {
    * The sort key is epoch-ms; if two awards for the same player land in the same millisecond
    * the conditional put fails, so we bump the timestamp and retry to preserve every entry.
    */
-  async append(entry: LedgerEntry): Promise<void> {
+  async append(entry: LedgerEntry): Promise<number> {
     let candidate = entry;
     for (let attempt = 0; attempt < 1000; attempt++) {
       try {
@@ -25,7 +25,7 @@ export class TransactionsRepository {
             ExpressionAttributeNames: { '#ts': 'timestamp' },
           }),
         );
-        return;
+        return candidate.timestamp;
       } catch (err) {
         if ((err as { name?: string }).name === 'ConditionalCheckFailedException') {
           candidate = { ...candidate, timestamp: candidate.timestamp + 1 };

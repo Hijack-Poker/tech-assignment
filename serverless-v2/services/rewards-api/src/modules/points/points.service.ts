@@ -25,6 +25,14 @@ export interface AwardResult {
   tierChanged?: boolean;
 }
 
+export interface CreditResult {
+  monthlyPoints: number;
+  lifetimePoints: number;
+  currentTier: number;
+  tierChanged: boolean;
+  bonusTxnTimestamp: number;
+}
+
 @Injectable()
 export class PointsService {
   constructor(
@@ -67,9 +75,58 @@ export class PointsService {
     };
     await this.transactions.append(entry);
 
+    const change = await this.finalizeCredit(player, earned, now);
+
+    return {
+      playerId: player.playerId,
+      transaction: entry,
+      monthlyPoints: player.monthlyPoints,
+      lifetimePoints: player.lifetimePoints,
+      currentTier: player.currentTier,
+      tierChanged: change,
+    };
+  }
+
+  /**
+   * Credit a flat `bonus` of points into the rewards balance (spec FR-009 integration seam).
+   * Used by Daily Streaks milestone rewards. Idempotency is the caller's responsibility.
+   */
+  async creditBonus(playerId: string, points: number, reason: string): Promise<CreditResult> {
+    const now = new Date();
+    const player = await this.getOrCreate(playerId, now);
+    await this.tiers.ensureCurrentMonth(player, now);
+
+    const entry: LedgerEntry = {
+      playerId: player.playerId,
+      timestamp: now.getTime(),
+      type: 'bonus',
+      basePoints: points,
+      multiplier: 1,
+      earnedPoints: points,
+      monthKey: monthKey(now),
+      reason,
+      createdAt: now.toISOString(),
+    };
+    const bonusTxnTimestamp = await this.transactions.append(entry);
+
+    const tierChanged = await this.finalizeCredit(player, points, now);
+    return {
+      monthlyPoints: player.monthlyPoints,
+      lifetimePoints: player.lifetimePoints,
+      currentTier: player.currentTier,
+      tierChanged,
+      bonusTxnTimestamp,
+    };
+  }
+
+  /**
+   * Shared credit tail: update counters (monthly floored at 0), persist, re-evaluate tier,
+   * fire lifetime milestones, and upsert the leaderboard projection. Returns tierChanged.
+   */
+  private async finalizeCredit(player: PlayerProfile, points: number, now: Date): Promise<boolean> {
     const prevLifetime = player.lifetimePoints;
-    player.monthlyPoints = Math.max(0, player.monthlyPoints + earned);
-    player.lifetimePoints = player.lifetimePoints + earned;
+    player.monthlyPoints = Math.max(0, player.monthlyPoints + points);
+    player.lifetimePoints = Math.max(0, player.lifetimePoints + points);
     player.updatedAt = now.toISOString();
     await this.players.update(player.playerId, {
       monthlyPoints: player.monthlyPoints,
@@ -80,7 +137,6 @@ export class PointsService {
     const change = await this.tiers.evaluateUpgrade(player, now);
     await this.fireMilestones(player, prevLifetime, player.lifetimePoints);
 
-    // Denormalized leaderboard projection (FR-011 / T047).
     await this.leaderboard.upsert({
       monthKey: monthKey(now),
       playerId: player.playerId,
@@ -89,15 +145,7 @@ export class PointsService {
       monthlyPoints: player.monthlyPoints,
       reachedAt: now.getTime(),
     });
-
-    return {
-      playerId: player.playerId,
-      transaction: entry,
-      monthlyPoints: player.monthlyPoints,
-      lifetimePoints: player.lifetimePoints,
-      currentTier: player.currentTier,
-      tierChanged: change.changed,
-    };
+    return change.changed;
   }
 
   /** Fetch a player or auto-create a Bronze profile on first award (FR-006, FR-026). */

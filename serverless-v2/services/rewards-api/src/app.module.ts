@@ -7,6 +7,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { LeaderboardModule } from './modules/leaderboard/leaderboard.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { StreaksModule } from './modules/streaks/streaks.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { AdminModule } from './modules/admin/admin.module';
     PointsModule,
     DashboardModule,
     AdminModule,
+    StreaksModule,
   ],
   controllers: [HealthController],
 })
