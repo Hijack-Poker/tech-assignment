@@ -21,6 +21,7 @@ export interface HistoryRow {
   date: string;
   type: string;
   tableStakes?: string;
+  reason?: string;
   basePoints: number;
   multiplier: number;
   earnedPoints: number;
@@ -74,6 +75,7 @@ export class DashboardService {
       date: e.createdAt,
       type: e.type,
       tableStakes: e.tableStakes,
+      reason: e.reason,
       basePoints: e.basePoints,
       multiplier: e.multiplier,
       earnedPoints: e.earnedPoints,

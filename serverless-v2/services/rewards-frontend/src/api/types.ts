@@ -42,6 +42,7 @@ export interface HistoryRow {
   date: string;
   type: string;
   tableStakes?: string;
+  reason?: string;
   basePoints: number;
   multiplier: number;
   earnedPoints: number;

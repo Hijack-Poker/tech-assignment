@@ -50,7 +50,7 @@ export function HistoryTable() {
                     <TableCell>
                       <Chip label={r.type} size="small" variant="outlined" />
                     </TableCell>
-                    <TableCell>{r.tableStakes ?? '—'}</TableCell>
+                    <TableCell>{r.tableStakes ?? r.reason ?? '—'}</TableCell>
                     <TableCell align="right">{r.basePoints}</TableCell>
                     <TableCell align="right">{r.multiplier}</TableCell>
                     <TableCell align="right">{r.earnedPoints.toLocaleString(undefined, { maximumFractionDigits: 1 })}</TableCell>
