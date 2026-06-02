@@ -41,6 +41,20 @@ API base: `http://localhost:5050` (host port; container listens on 5000).
 | POST | `/admin/tier/override` | admin | Force tier until expiry |
 | GET | `/admin/leaderboard` | admin | Leaderboard with player id/email |
 | POST | `/admin/maintenance/monthly-reset` | admin | Trigger monthly reset |
+| GET | `/api/v1/player/streaks` | player | Login/play streaks, bests, next milestones |
+| POST | `/api/v1/player/streaks/check-in` | player | Idempotent daily login check-in |
+| GET | `/api/v1/player/streaks/calendar` | player | Month activity heat-map data |
+| GET | `/api/v1/player/streaks/rewards` | player | Streak reward history |
+| GET | `/api/v1/player/streaks/freezes` | player | Freeze balance + history |
+| POST | `/internal/streaks/hand-completed` | trusted caller | Advance the play streak |
+
+### Daily Streaks integration
+
+Streak **milestone rewards credit the rewards points ledger**: a milestone calls
+`PointsService.creditBonus()`, writing a `bonus` transaction (reason
+`streak_<login|play>_milestone_<days>`), bumping monthly/lifetime points and re-evaluating tier —
+so a streak can move a player up a rewards tier. Milestones at 3/7/14/30/60/90 days (login and
+play schedules differ). One free freeze per month protects a single missed day for both streaks.
 
 ## Domain rules
 

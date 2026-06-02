@@ -39,6 +39,9 @@ function Dashboard() {
           </Box>
         </Box>
         <Stack direction="row" alignItems="center" gap={1}>
+          <Button variant="outlined" size="small" onClick={() => navigate('/streaks')}>
+            🔥 Streaks
+          </Button>
           <NotificationBell unreadCount={data?.unreadNotifications ?? 0} />
           <Button variant="outlined" size="small" onClick={handleLogout}>
             Log out

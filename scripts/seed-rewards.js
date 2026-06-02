@@ -157,8 +157,59 @@ async function seed() {
     }
   }
 
+  // --- Daily Streaks: seed streak profiles + recent activity for the first 20 players ---
+  let streakProfiles = 0,
+    activityRows = 0;
+  const mkDay = (d) => new Date(now - d * 86400000).toISOString().slice(0, 10);
+  for (let i = 0; i < 20; i++) {
+    const playerId = `player-${String(i + 1).padStart(3, '0')}`;
+    const loginStreak = rint(0, 40);
+    const playStreak = rint(0, 25);
+    await doc.send(
+      new PutCommand({
+        TableName: 'streaks-players',
+        Item: {
+          playerId,
+          loginStreak,
+          playStreak,
+          bestLoginStreak: loginStreak + rint(0, 60),
+          bestPlayStreak: playStreak + rint(0, 40),
+          lastLoginDate: mkDay(0),
+          lastPlayDate: mkDay(rint(0, 2)),
+          freezesAvailable: rint(0, 2),
+          freezesUsedThisMonth: rint(0, 1),
+          lastFreezeGrantMonth: mk,
+          loginMilestonesThisCycle: [3, 7].filter((m) => loginStreak >= m),
+          playMilestonesThisCycle: [3, 7].filter((m) => playStreak >= m),
+          updatedAt: now.toISOString(),
+        },
+      }),
+    );
+    streakProfiles++;
+    for (let d = 0; d < 14; d++) {
+      const roll = Math.random();
+      await doc.send(
+        new PutCommand({
+          TableName: 'streaks-activity',
+          Item: {
+            playerId,
+            date: mkDay(d),
+            loggedIn: roll > 0.2,
+            played: roll > 0.5,
+            freezeUsed: roll > 0.92,
+            streakBroken: roll < 0.08,
+            loginStreakAtDay: Math.max(0, loginStreak - d),
+            playStreakAtDay: Math.max(0, playStreak - d),
+          },
+        }),
+      );
+      activityRows++;
+    }
+  }
+
   console.log(`Seeded ${players} players, ${txns} ledger entries, ${boards} leaderboard rows, ${notes} notifications.`);
-  console.log('Done! Open the dashboard and log in as e.g. "player-001".');
+  console.log(`Seeded ${streakProfiles} streak profiles and ${activityRows} activity rows.`);
+  console.log('Done! Open the dashboard and log in as e.g. "player-001" (Rewards + Streaks tabs).');
 }
 
 seed().catch((err) => {

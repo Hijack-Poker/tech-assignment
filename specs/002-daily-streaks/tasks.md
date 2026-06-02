@@ -152,17 +152,17 @@ reward matches underlying records; cross-player read → 403.
 ### Tests for User Story 5 ⚠️
 
 - [X] T024 [P] [US5] Integration test calendar + scope in `serverless-v2/services/rewards-api/test/streaks-dashboard.e2e-spec.ts` (calendar heat-map states; 401/403)
-- [ ] T025 [P] [US5] Frontend tests for StreakSummary + CalendarHeatMap in `serverless-v2/services/rewards-frontend/src/features/streaks/StreakSummary.test.tsx` and `CalendarHeatMap.test.tsx`
+- [X] T025 [P] [US5] Frontend tests for StreakSummary + CalendarHeatMap in `serverless-v2/services/rewards-frontend/src/features/streaks/StreakSummary.test.tsx` and `CalendarHeatMap.test.tsx`
 
 ### Implementation for User Story 5
 
 - [X] T026 [US5] Add `GET /api/v1/player/streaks/calendar?month=YYYY-MM` to the controller + service (month-partition query → days with `activity` state; **fill any day with no activity row as `activity: none`** so all month days render, per FR-017)
-- [ ] T027 [P] [US5] Add streak endpoints to `serverless-v2/services/rewards-frontend/src/api/rewardsApi.ts` (streaks, check-in, calendar, rewards, freezes) + types
-- [ ] T028 [P] [US5] StreakSummary component in `serverless-v2/services/rewards-frontend/src/features/streaks/StreakSummary.tsx` (login/play streaks + bests)
-- [ ] T029 [P] [US5] CalendarHeatMap component in `serverless-v2/services/rewards-frontend/src/features/streaks/CalendarHeatMap.tsx` (30-day color grid: none/login_only/played/freeze/broken)
-- [ ] T030 [P] [US5] MilestoneProgress component in `serverless-v2/services/rewards-frontend/src/features/streaks/MilestoneProgress.tsx`
-- [ ] T031 [P] [US5] FreezePanel + StreakRewardLog components in `serverless-v2/services/rewards-frontend/src/features/streaks/`
-- [ ] T032 [US5] Streaks page + `/streaks` route in `serverless-v2/services/rewards-frontend/src/pages/Streaks.tsx` and `src/App.tsx`; add a nav link from the rewards Dashboard
+- [X] T027 [P] [US5] Add streak endpoints to `serverless-v2/services/rewards-frontend/src/api/rewardsApi.ts` (streaks, check-in, calendar, rewards, freezes) + types
+- [X] T028 [P] [US5] StreakSummary component in `serverless-v2/services/rewards-frontend/src/features/streaks/StreakSummary.tsx` (login/play streaks + bests)
+- [X] T029 [P] [US5] CalendarHeatMap component in `serverless-v2/services/rewards-frontend/src/features/streaks/CalendarHeatMap.tsx` (30-day color grid: none/login_only/played/freeze/broken)
+- [X] T030 [P] [US5] MilestoneProgress component in `serverless-v2/services/rewards-frontend/src/features/streaks/MilestoneProgress.tsx`
+- [X] T031 [P] [US5] FreezePanel + StreakRewardLog components in `serverless-v2/services/rewards-frontend/src/features/streaks/`
+- [X] T032 [US5] Streaks page + `/streaks` route in `serverless-v2/services/rewards-frontend/src/pages/Streaks.tsx` and `src/App.tsx`; add a nav link from the rewards Dashboard
 
 **Checkpoint**: Players can see and understand their streaks in the UI.
 
@@ -177,11 +177,11 @@ rewards/freezes for a player; shapes are stable and scoped.
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T033 [P] [US6] Integration test mobile access pattern in `serverless-v2/services/rewards-api/test/streaks-mobile.e2e-spec.ts` (check-in idempotent + reads return lean scoped payloads; cross-player 403)
+- [X] T033 [P] [US6] Integration test mobile access pattern in `serverless-v2/services/rewards-api/test/streaks-mobile.e2e-spec.ts` (check-in idempotent + reads return lean scoped payloads; cross-player 403)
 
 ### Implementation for User Story 6
 
-- [ ] T034 [US6] Verify the streak endpoints meet the mobile contract (lean payloads, consistent envelope) and document them in `serverless-v2/services/rewards-api/README.md` (Streaks section) + confirm against `specs/002-daily-streaks/contracts/streaks-player-api.md`
+- [X] T034 [US6] Verify the streak endpoints meet the mobile contract (lean payloads, consistent envelope) and document them in `serverless-v2/services/rewards-api/README.md` (Streaks section) + confirm against `specs/002-daily-streaks/contracts/streaks-player-api.md`
 
 **Checkpoint**: All six user stories independently functional.
 
@@ -189,11 +189,11 @@ rewards/freezes for a player; shapes are stable and scoped.
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T035 [P] Extend `scripts/seed-rewards.js` (or add `scripts/seed-streaks.js`) to seed streak profiles, recent activity rows, and a few streak rewards for demo players
-- [ ] T036 [P] Update `serverless-v2/services/rewards-api/README.md` endpoint table with the streak routes
-- [ ] T037 Performance check: confirm calendar uses a single month-partition query and profile reads are O(1) (no hot-path Scans; constitution IV)
-- [ ] T038 Run full backend (`npm test` + `npm run test:e2e`) and frontend (`npm test`) suites to green; coverage of streak/freeze/milestone logic intact
-- [ ] T039 Run `specs/002-daily-streaks/quickstart.md` validation, including the rewards-integration spot-check
+- [X] T035 [P] Extend `scripts/seed-rewards.js` (or add `scripts/seed-streaks.js`) to seed streak profiles, recent activity rows, and a few streak rewards for demo players
+- [X] T036 [P] Update `serverless-v2/services/rewards-api/README.md` endpoint table with the streak routes
+- [X] T037 Performance check: confirm calendar uses a single month-partition query and profile reads are O(1) (no hot-path Scans; constitution IV)
+- [X] T038 Run full backend (`npm test` + `npm run test:e2e`) and frontend (`npm test`) suites to green; coverage of streak/freeze/milestone logic intact
+- [X] T039 Run `specs/002-daily-streaks/quickstart.md` validation, including the rewards-integration spot-check
 
 ---
 

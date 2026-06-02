@@ -8,6 +8,11 @@ import type {
   TimelineEntry,
   NotificationItem,
   NotificationsMeta,
+  StreakState,
+  StreakActionResult,
+  StreakCalendar,
+  StreakReward,
+  FreezeInfo,
 } from './types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -23,7 +28,7 @@ export const rewardsApi = createApi({
       return headers;
     },
   }),
-  tagTypes: ['Dashboard', 'Notifications'],
+  tagTypes: ['Dashboard', 'Notifications', 'Streaks'],
   endpoints: (builder) => ({
     getDashboard: builder.query<DashboardSummary, void>({
       query: () => '/dashboard/summary',
@@ -48,6 +53,33 @@ export const rewardsApi = createApi({
       transformResponse: (r: Envelope<{ unreadCount: number }>) => r.data,
       invalidatesTags: ['Notifications', 'Dashboard'],
     }),
+
+    // --- Daily Streaks ---
+    getStreaks: builder.query<StreakState, void>({
+      query: () => '/player/streaks',
+      transformResponse: (r: Envelope<StreakState>) => r.data,
+      providesTags: ['Streaks'],
+    }),
+    checkIn: builder.mutation<StreakActionResult, void>({
+      query: () => ({ url: '/player/streaks/check-in', method: 'POST' }),
+      transformResponse: (r: Envelope<StreakActionResult>) => r.data,
+      invalidatesTags: ['Streaks', 'Dashboard'],
+    }),
+    getStreakCalendar: builder.query<StreakCalendar, string | void>({
+      query: (month) => `/player/streaks/calendar${month ? `?month=${month}` : ''}`,
+      transformResponse: (r: Envelope<StreakCalendar>) => r.data,
+      providesTags: ['Streaks'],
+    }),
+    getStreakRewards: builder.query<StreakReward[], void>({
+      query: () => '/player/streaks/rewards',
+      transformResponse: (r: Envelope<StreakReward[]>) => r.data,
+      providesTags: ['Streaks'],
+    }),
+    getFreezes: builder.query<FreezeInfo, void>({
+      query: () => '/player/streaks/freezes',
+      transformResponse: (r: Envelope<FreezeInfo>) => r.data,
+      providesTags: ['Streaks'],
+    }),
   }),
 });
 
@@ -57,4 +89,9 @@ export const {
   useGetTimelineQuery,
   useGetNotificationsQuery,
   useDismissNotificationMutation,
+  useGetStreaksQuery,
+  useCheckInMutation,
+  useGetStreakCalendarQuery,
+  useGetStreakRewardsQuery,
+  useGetFreezesQuery,
 } = rewardsApi;
