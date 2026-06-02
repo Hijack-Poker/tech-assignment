@@ -67,8 +67,8 @@ skip a day → resets to 1; best retained.
 
 ### Implementation for User Story 1
 
-- [ ] T008 [US1] `StreaksService.checkIn(playerId, now)` in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.service.ts` (idempotent per day; apply login transition; update best; write/merge daily activity row; new player → 1)
-- [ ] T009 [US1] Check-in DTO + StreaksController `POST /api/v1/player/streaks/check-in` and `GET /api/v1/player/streaks` (state + next login/play milestones) in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.controller.ts` (AuthGuard + player scope)
+- [ ] T008 [US1] `StreaksService.checkIn(playerId, now)` in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.service.ts` (idempotent per day; apply login transition; update best; write/merge daily activity row; **on reset, backfill a streak-broken activity row for each missed day** per FR-006; new player → 1)
+- [ ] T009 [US1] Check-in DTO + StreaksController `POST /api/v1/player/streaks/check-in` and `GET /api/v1/player/streaks` (state + next login/play milestones; **cap returned streak values at 365** per FR-004) in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.controller.ts` (AuthGuard + player scope)
 
 **Checkpoint**: Login streak works end-to-end and is independently demoable.
 
@@ -107,7 +107,7 @@ increment; skipped day → reset.
 
 - [ ] T013 [P] [US3] Regression test for the seam in `serverless-v2/services/rewards-api/src/modules/points/points.service.spec.ts` (`creditBonus` writes a bonus entry, bumps monthly+lifetime, triggers tier eval)
 - [ ] T014 [P] [US3] Unit test milestone detection + once-per-cycle in `serverless-v2/services/rewards-api/src/modules/streaks/streaks.service.spec.ts` (each threshold; no duplicate in a cycle; re-earn after reset)
-- [ ] T015 [P] [US3] Integration test the full linkage in `serverless-v2/services/rewards-api/test/streaks-rewards.e2e-spec.ts` (milestone → streaks-rewards row + bonus in rewards-transactions + rewards balance increase + tier re-eval per contracts/integration.md)
+- [ ] T015 [P] [US3] Integration test the full linkage in `serverless-v2/services/rewards-api/test/streaks-rewards.e2e-spec.ts` (milestone → streaks-rewards row + bonus in rewards-transactions + rewards balance increase + tier re-eval per contracts/integration.md; **assert a repeat same-day check-in does NOT credit a second bonus** — guards the once-per-cycle/idempotency seam, SC-003)
 
 ### Implementation for User Story 3
 
@@ -135,7 +135,7 @@ two consecutive missed days still reset.
 
 - [ ] T021 [P] [US4] Freeze repository in `serverless-v2/services/rewards-api/src/modules/streaks/freeze.repository.ts` (streaks-freeze-history append + list)
 - [ ] T022 [US4] FreezeService in `serverless-v2/services/rewards-api/src/modules/streaks/freeze.service.ts` (lazy monthly grant by `lastFreezeGrantMonth`; consume → decrement balance + history row + `freezesUsedThisMonth`)
-- [ ] T023 [US4] Integrate freeze into the streak transition in `streaks.service.ts` (consume one freeze on a single missed day for BOTH streaks; mark activity `freezeUsed`) and add `GET /api/v1/player/streaks/freezes`
+- [ ] T023 [US4] Integrate freeze into the streak transition in `streaks.service.ts` (consume **at most one freeze per missed calendar day** — free-monthly before purchased — protecting any streak whose one-day gap ends on that day; mark/backfill that activity row `freezeUsed`; gaps > 1 day reset regardless) and add `GET /api/v1/player/streaks/freezes`
 
 **Checkpoint**: Freezes preserve streaks correctly within the one-day rule.
 
@@ -156,7 +156,7 @@ reward matches underlying records; cross-player read → 403.
 
 ### Implementation for User Story 5
 
-- [ ] T026 [US5] Add `GET /api/v1/player/streaks/calendar?month=YYYY-MM` to the controller + service (month-partition query → days with `activity` state) 
+- [ ] T026 [US5] Add `GET /api/v1/player/streaks/calendar?month=YYYY-MM` to the controller + service (month-partition query → days with `activity` state; **fill any day with no activity row as `activity: none`** so all month days render, per FR-017)
 - [ ] T027 [P] [US5] Add streak endpoints to `serverless-v2/services/rewards-frontend/src/api/rewardsApi.ts` (streaks, check-in, calendar, rewards, freezes) + types
 - [ ] T028 [P] [US5] StreakSummary component in `serverless-v2/services/rewards-frontend/src/features/streaks/StreakSummary.tsx` (login/play streaks + bests)
 - [ ] T029 [P] [US5] CalendarHeatMap component in `serverless-v2/services/rewards-frontend/src/features/streaks/CalendarHeatMap.tsx` (30-day color grid: none/login_only/played/freeze/broken)

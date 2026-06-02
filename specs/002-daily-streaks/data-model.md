@@ -34,9 +34,10 @@ created at streak 0 then set to 1 on first activity (FR-005).
 gap = daysBetween(lastDate, today)
 gap == 0            -> unchanged (idempotent)
 gap == 1            -> streak += 1
-gap == 2 & freeze   -> streak += 1; consume 1 freeze; mark missed day freezeUsed
-gap == 2 & !freeze  -> streak = 1; mark broken
-gap  > 2            -> streak = 1; mark broken   (freeze covers one day only)
+gap == 2 & freeze   -> streak += 1; consume 1 freeze (free-monthly first); mark missed day
+                       freezeUsed (one freeze per missed day covers BOTH streaks' 1-day gaps)
+gap == 2 & !freeze  -> streak = 1; backfill missed day as broken
+gap  > 2            -> streak = 1; backfill missed days as broken   (freeze covers one day only)
 best = max(best, streak)
 ```
 
@@ -60,7 +61,11 @@ best = max(best, streak)
 **Heat-map color (FR-017)** derived from flags: `streakBroken`→red, `freezeUsed`→blue,
 `played`→dark green, `loggedIn && !played`→light green, none→gray.
 
-**Calendar query (FR-017/FR-021)**: `Query(playerId, date BETWEEN '<mk>-01' AND '<mk>-31')`.
+**Backfill (FR-006)**: on reset or freeze consumption, write an activity row for each affected
+missed day (`streakBroken` or `freezeUsed`), so missed days appear in the calendar.
+
+**Calendar query (FR-017/FR-021)**: `Query(playerId, date BETWEEN '<mk>-01' AND '<mk>-31')`,
+then fill any day in the month with no row as `activity: none` so the heat map has every day.
 
 ---
 

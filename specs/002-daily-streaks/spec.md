@@ -194,6 +194,12 @@ that player.
   re-reaching it earns it again.
 - **Reward reversal**: if rewards points are later adjusted, streak reward history remains an
   immutable record of what was earned.
+- **Heat map of missed days**: a missed day that breaks a streak is backfilled as streak-broken
+  (red); a missed day protected by a freeze is recorded as freeze-used (blue); a day with no
+  activity and no reset is absent (rendered as no-activity / gray).
+- **Freeze on one streak only**: if a player keeps their login streak but misses a single play
+  day, one available freeze protects the play streak's one-day gap; that same freeze would also
+  cover a login one-day gap on the same missed day (one freeze per missed day, both streaks).
 
 ## Requirements *(mandatory)*
 
@@ -212,6 +218,9 @@ that player.
 - **FR-005**: System MUST start a new player's streak at 1 on their first qualifying activity.
 - **FR-006**: System MUST record a daily activity entry per player per day capturing whether
   they logged in, played, used a freeze, or broke a streak, plus the streak values at that day.
+  When a streak resets or a freeze is consumed for one or more missed days, the System MUST
+  backfill an activity entry for each affected missed day (marked streak-broken or freeze-used)
+  so the calendar heat map reflects them; a day with no activity and no reset remains absent.
 
 **Streak rewards & rewards-system integration**
 
@@ -234,15 +243,21 @@ that player.
   a balance; payment/acquisition is out of scope.
 - **FR-014**: System MUST consume an available freeze to preserve a streak across exactly one
   missed day; a freeze covers only one day, so two consecutive missed days still reset the
-  streak. Lazy evaluation on the player's next activity is acceptable.
+  streak. A freeze is consumed **at most once per missed calendar day**, and that single
+  consumption protects any streak (login and/or play) whose one-day gap ends on that same missed
+  day — the player never pays two freezes for one missed day. A streak whose gap exceeds one day
+  resets regardless of freeze balance. Lazy evaluation on the player's next activity is acceptable.
 - **FR-015**: System MUST track freezes used in the current month and a history of freeze
-  consumptions (date and source: free-monthly or purchased).
+  consumptions (date and source: free-monthly or purchased). When both a free monthly freeze and
+  purchased freezes are available, the free monthly freeze is consumed first, and the
+  consumption's source is recorded accordingly.
 
 **Dashboard (web)**
 
 - **FR-016**: System MUST present current login and play streaks and personal bests.
 - **FR-017**: System MUST present a 30-day activity heat map coloring each day by its activity
-  state: no activity, login-only, played, freeze-used, or streak-broken.
+  state: no activity, login-only, played, freeze-used, or streak-broken. Days absent from the
+  activity records (no activity, no reset) MUST render as "no activity".
 - **FR-018**: System MUST present progress to the next login and play milestone, including days
   remaining and the reward value.
 - **FR-019**: System MUST present freeze balance and freeze usage history.
@@ -318,3 +333,8 @@ that player.
   adjustments do not rewrite streak history.
 - **Reuses rewards player identity**: A player's streak profile and rewards profile are keyed by
   the same player identifier; display name/email come from existing player data.
+- **Trusted internal signal**: the hand-completion endpoint is an internal, trusted-caller
+  surface (same trust model as the rewards points-award ingestion); validating the caller's
+  identity (signing/mutual auth) is out of scope.
+- **Display cap on read**: the 365-day cap (FR-004) is applied when streak values are returned
+  for display; stored values may exceed it.
