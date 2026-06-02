@@ -10,6 +10,7 @@ import {
   Box,
 } from '@mui/material';
 import { login } from '../store';
+import { rewardsApi } from '../api/rewardsApi';
 
 function Login() {
   const [playerId, setPlayerId] = useState('');
@@ -20,6 +21,8 @@ function Login() {
     if (playerId.trim()) {
       localStorage.setItem('playerId', playerId.trim());
       dispatch(login(playerId.trim()));
+      // Clear any cached data from a previous identity so the new player's data is fetched.
+      dispatch(rewardsApi.util.resetApiState());
       navigate('/');
     }
   };

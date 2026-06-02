@@ -3,7 +3,7 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState, logout } from '../store';
-import { useGetDashboardQuery } from '../api/rewardsApi';
+import { useGetDashboardQuery, rewardsApi } from '../api/rewardsApi';
 import SummaryCard from '../features/summary/SummaryCard';
 import LeaderboardWidget from '../features/leaderboard/LeaderboardWidget';
 import TierTimeline from '../features/timeline/TierTimeline';
@@ -21,6 +21,7 @@ function Dashboard() {
   const handleLogout = () => {
     localStorage.removeItem('playerId');
     dispatch(logout());
+    dispatch(rewardsApi.util.resetApiState()); // drop cached data for the previous identity
     navigate('/login');
   };
 
