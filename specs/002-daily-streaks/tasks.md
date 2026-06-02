@@ -128,14 +128,14 @@ two consecutive missed days still reset.
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T019 [P] [US4] Unit test freeze grant/consume + one-day-only rule in `serverless-v2/services/rewards-api/src/modules/streaks/freeze.service.spec.ts`
-- [ ] T020 [P] [US4] Integration test freeze preserve vs reset in `serverless-v2/services/rewards-api/test/streaks-freeze.e2e-spec.ts`
+- [X] T019 [P] [US4] Unit test freeze grant/consume + one-day-only rule in `serverless-v2/services/rewards-api/src/modules/streaks/freeze.service.spec.ts`
+- [X] T020 [P] [US4] Integration test freeze preserve vs reset in `serverless-v2/services/rewards-api/test/streaks-freeze.e2e-spec.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T021 [P] [US4] Freeze repository in `serverless-v2/services/rewards-api/src/modules/streaks/freeze.repository.ts` (streaks-freeze-history append + list)
-- [ ] T022 [US4] FreezeService in `serverless-v2/services/rewards-api/src/modules/streaks/freeze.service.ts` (lazy monthly grant by `lastFreezeGrantMonth`; consume → decrement balance + history row + `freezesUsedThisMonth`)
-- [ ] T023 [US4] Integrate freeze into the streak transition in `streaks.service.ts` (consume **at most one freeze per missed calendar day** — free-monthly before purchased — protecting any streak whose one-day gap ends on that day; mark/backfill that activity row `freezeUsed`; gaps > 1 day reset regardless) and add `GET /api/v1/player/streaks/freezes`
+- [X] T021 [P] [US4] Freeze repository in `serverless-v2/services/rewards-api/src/modules/streaks/freeze.repository.ts` (streaks-freeze-history append + list)
+- [X] T022 [US4] FreezeService in `serverless-v2/services/rewards-api/src/modules/streaks/freeze.service.ts` (lazy monthly grant by `lastFreezeGrantMonth`; consume → decrement balance + history row + `freezesUsedThisMonth`)
+- [X] T023 [US4] Integrate freeze into the streak transition in `streaks.service.ts` (consume **at most one freeze per missed calendar day** — free-monthly before purchased — protecting any streak whose one-day gap ends on that day; mark/backfill that activity row `freezeUsed`; gaps > 1 day reset regardless) and add `GET /api/v1/player/streaks/freezes`
 
 **Checkpoint**: Freezes preserve streaks correctly within the one-day rule.
 
@@ -151,12 +151,12 @@ reward matches underlying records; cross-player read → 403.
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T024 [P] [US5] Integration test calendar + scope in `serverless-v2/services/rewards-api/test/streaks-dashboard.e2e-spec.ts` (calendar heat-map states; 401/403)
+- [X] T024 [P] [US5] Integration test calendar + scope in `serverless-v2/services/rewards-api/test/streaks-dashboard.e2e-spec.ts` (calendar heat-map states; 401/403)
 - [ ] T025 [P] [US5] Frontend tests for StreakSummary + CalendarHeatMap in `serverless-v2/services/rewards-frontend/src/features/streaks/StreakSummary.test.tsx` and `CalendarHeatMap.test.tsx`
 
 ### Implementation for User Story 5
 
-- [ ] T026 [US5] Add `GET /api/v1/player/streaks/calendar?month=YYYY-MM` to the controller + service (month-partition query → days with `activity` state; **fill any day with no activity row as `activity: none`** so all month days render, per FR-017)
+- [X] T026 [US5] Add `GET /api/v1/player/streaks/calendar?month=YYYY-MM` to the controller + service (month-partition query → days with `activity` state; **fill any day with no activity row as `activity: none`** so all month days render, per FR-017)
 - [ ] T027 [P] [US5] Add streak endpoints to `serverless-v2/services/rewards-frontend/src/api/rewardsApi.ts` (streaks, check-in, calendar, rewards, freezes) + types
 - [ ] T028 [P] [US5] StreakSummary component in `serverless-v2/services/rewards-frontend/src/features/streaks/StreakSummary.tsx` (login/play streaks + bests)
 - [ ] T029 [P] [US5] CalendarHeatMap component in `serverless-v2/services/rewards-frontend/src/features/streaks/CalendarHeatMap.tsx` (30-day color grid: none/login_only/played/freeze/broken)

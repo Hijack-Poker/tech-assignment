@@ -2,9 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { ulid } from 'ulid';
 import { StreaksRepository } from './streaks.repository';
 import { StreakRewardsRepository } from './streak-rewards.repository';
+import { FreezeService } from './freeze.service';
 import { PointsService } from '../points/points.service';
 import { StreakProfile, DailyActivity } from '../../shared-types/streaks';
-import { dayKey, nextStreak, milestoneHit, nextMilestone } from '../../config/streaks.rules';
+import { dayKey, daysBetween, addDays, missedDaysBetween, milestoneHit, nextMilestone } from '../../config/streaks.rules';
 import { rewardFor, capForDisplay, StreakKind } from '../../config/streaks.config';
 
 export interface EarnedReward {
@@ -21,24 +22,32 @@ export interface StreakActionResult {
   rewardsEarned: EarnedReward[];
 }
 
+interface Transition {
+  streak: number;
+  sameDay: boolean;
+  broken: boolean;
+  usedFreeze: boolean;
+  brokenDays: string[];
+  freezeDay: string | null;
+}
+
 @Injectable()
 export class StreaksService {
   constructor(
     private readonly repo: StreaksRepository,
     private readonly rewards: StreakRewardsRepository,
+    private readonly freeze: FreezeService,
     private readonly points: PointsService,
   ) {}
 
   /** Daily login check-in (FR-001). Idempotent per UTC day. */
   async checkIn(playerId: string, now = new Date()): Promise<StreakActionResult> {
     const profile = await this.getOrCreate(playerId, now);
+    this.freeze.ensureMonthlyGrant(profile, now);
     const todayKey = dayKey(now);
-    // MVP: freeze disabled until US4 wires FreezeService.
-    const t = nextStreak(profile.loginStreak, profile.lastLoginDate, todayKey, false);
+    const t = await this.resolveTransition(profile, profile.loginStreak, profile.lastLoginDate, todayKey, now);
 
-    if (t.sameDay) {
-      return this.result(profile, false, false, []);
-    }
+    if (t.sameDay) return this.result(profile, false, false, []);
 
     if (t.broken) profile.loginMilestonesThisCycle = [];
     profile.loginStreak = t.streak;
@@ -46,7 +55,7 @@ export class StreaksService {
     profile.lastLoginDate = todayKey;
     profile.updatedAt = now.toISOString();
 
-    await this.backfillMissedDays(playerId, t.missedDays);
+    await this.backfill(playerId, t);
     await this.mergeActivity(playerId, todayKey, { loggedIn: true, loginStreakAtDay: t.streak });
 
     const rewardsEarned = await this.handleMilestone(profile, 'login', t.streak, now);
@@ -57,12 +66,11 @@ export class StreaksService {
   /** A completed hand advances the play streak (FR-002). Idempotent per UTC day. */
   async recordHand(playerId: string, completedAt = new Date()): Promise<StreakActionResult> {
     const profile = await this.getOrCreate(playerId, completedAt);
+    this.freeze.ensureMonthlyGrant(profile, completedAt);
     const todayKey = dayKey(completedAt);
-    const t = nextStreak(profile.playStreak, profile.lastPlayDate, todayKey, false);
+    const t = await this.resolveTransition(profile, profile.playStreak, profile.lastPlayDate, todayKey, completedAt);
 
-    if (t.sameDay) {
-      return this.result(profile, false, false, []);
-    }
+    if (t.sameDay) return this.result(profile, false, false, []);
 
     if (t.broken) profile.playMilestonesThisCycle = [];
     profile.playStreak = t.streak;
@@ -70,7 +78,7 @@ export class StreaksService {
     profile.lastPlayDate = todayKey;
     profile.updatedAt = completedAt.toISOString();
 
-    await this.backfillMissedDays(playerId, t.missedDays);
+    await this.backfill(playerId, t);
     await this.mergeActivity(playerId, todayKey, { played: true, playStreakAtDay: t.streak });
 
     const rewardsEarned = await this.handleMilestone(profile, 'play', t.streak, completedAt);
@@ -78,9 +86,9 @@ export class StreaksService {
     return this.result(profile, true, t.usedFreeze, rewardsEarned);
   }
 
-  /** Current streak state + next milestones (FR-016/FR-018), capped for display (FR-004). */
   async getState(playerId: string, now = new Date()) {
-    const p = await this.getOrCreate(playerId, now, false);
+    const p = await this.getOrCreate(playerId, now);
+    if (this.freeze.ensureMonthlyGrant(p, now)) await this.repo.putProfile(p);
     const nextLogin = nextMilestone(p.loginStreak);
     const nextPlay = nextMilestone(p.playStreak);
     return {
@@ -104,15 +112,67 @@ export class StreaksService {
     return this.rewards.listForPlayer(playerId);
   }
 
+  async getFreezes(playerId: string, now = new Date()) {
+    const p = await this.getOrCreate(playerId, now);
+    if (this.freeze.ensureMonthlyGrant(p, now)) await this.repo.putProfile(p);
+    return this.freeze.getFreezes(playerId, p);
+  }
+
+  /** Month of activity with per-day heat-map state; absent days filled as 'none' (FR-017). */
+  async getCalendar(playerId: string, monthKey: string) {
+    const rows = await this.repo.queryMonth(playerId, monthKey);
+    const byDate = new Map(rows.map((r) => [r.date, r]));
+    const year = Number(monthKey.slice(0, 4));
+    const month = Number(monthKey.slice(5, 7));
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const days = [];
+    for (let d = 1; d <= daysInMonth; d++) {
+      const date = `${monthKey}-${String(d).padStart(2, '0')}`;
+      const row = byDate.get(date);
+      days.push({
+        date,
+        activity: activityState(row),
+        loginStreak: row?.loginStreakAtDay ?? 0,
+        playStreak: row?.playStreakAtDay ?? 0,
+      });
+    }
+    return { month: monthKey, days };
+  }
+
   // --- internals ---
 
-  /** Detect + grant a milestone once per cycle; credit rewards points via the seam (FR-007–010). */
-  private async handleMilestone(
+  /** Decide the next streak value, consulting the freeze service for a single missed day. */
+  private async resolveTransition(
     profile: StreakProfile,
-    kind: StreakKind,
-    streak: number,
+    prev: number,
+    lastKey: string | null | undefined,
+    todayKey: string,
     now: Date,
-  ): Promise<EarnedReward[]> {
+  ): Promise<Transition> {
+    const base = { sameDay: false, broken: false, usedFreeze: false, brokenDays: [] as string[], freezeDay: null };
+    if (!lastKey) return { streak: 1, ...base };
+    if (lastKey === todayKey) return { streak: prev, ...base, sameDay: true };
+
+    const gap = daysBetween(lastKey, todayKey);
+    if (gap === 1) return { streak: prev + 1, ...base };
+
+    if (gap === 2) {
+      const missedDay = addDays(lastKey, 1);
+      const protect = await this.freeze.protectDay(profile, missedDay, now);
+      if (protect.protected) {
+        return { streak: prev + 1, ...base, usedFreeze: protect.consumed, freezeDay: missedDay };
+      }
+      return { streak: 1, ...base, broken: true, brokenDays: [missedDay] };
+    }
+    return { streak: 1, ...base, broken: true, brokenDays: missedDaysBetween(lastKey, todayKey) };
+  }
+
+  private async backfill(playerId: string, t: Transition): Promise<void> {
+    for (const date of t.brokenDays) await this.mergeActivity(playerId, date, { streakBroken: true });
+    if (t.freezeDay) await this.mergeActivity(playerId, t.freezeDay, { freezeUsed: true });
+  }
+
+  private async handleMilestone(profile: StreakProfile, kind: StreakKind, streak: number, now: Date): Promise<EarnedReward[]> {
     const hit = milestoneHit(streak);
     if (hit === null) return [];
     const cycle = kind === 'login' ? (profile.loginMilestonesThisCycle ??= []) : (profile.playMilestonesThisCycle ??= []);
@@ -134,14 +194,6 @@ export class StreaksService {
     return [{ type: `${kind}_milestone`, milestone: hit, points }];
   }
 
-  /** Backfill missed days as streak-broken so the heat map reflects them (FR-006 / U1). */
-  private async backfillMissedDays(playerId: string, missedDays: string[]): Promise<void> {
-    for (const date of missedDays) {
-      await this.mergeActivity(playerId, date, { streakBroken: true });
-    }
-  }
-
-  /** Read-merge-write a day's activity row (preserves the other streak's flag). */
   private async mergeActivity(playerId: string, date: string, patch: Partial<DailyActivity>): Promise<void> {
     const existing = await this.repo.getActivity(playerId, date);
     const row: DailyActivity = {
@@ -158,7 +210,7 @@ export class StreaksService {
     await this.repo.putActivity(row);
   }
 
-  private async getOrCreate(playerId: string, now: Date, persist = true): Promise<StreakProfile> {
+  private async getOrCreate(playerId: string, now: Date): Promise<StreakProfile> {
     const existing = await this.repo.getProfile(playerId);
     if (existing) return existing;
     const fresh: StreakProfile = {
@@ -173,7 +225,7 @@ export class StreaksService {
       playMilestonesThisCycle: [],
       updatedAt: now.toISOString(),
     };
-    if (persist) await this.repo.putProfile(fresh);
+    await this.repo.putProfile(fresh);
     return fresh;
   }
 
@@ -186,4 +238,14 @@ export class StreaksService {
       rewardsEarned,
     };
   }
+}
+
+/** Heat-map activity state from a day's flags (FR-017). */
+function activityState(row?: DailyActivity): 'none' | 'login_only' | 'played' | 'freeze' | 'broken' {
+  if (!row) return 'none';
+  if (row.streakBroken) return 'broken';
+  if (row.freezeUsed) return 'freeze';
+  if (row.played) return 'played';
+  if (row.loggedIn) return 'login_only';
+  return 'none';
 }

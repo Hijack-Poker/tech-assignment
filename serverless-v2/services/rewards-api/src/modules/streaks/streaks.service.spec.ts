@@ -1,6 +1,7 @@
 import { StreaksService } from './streaks.service';
 import { StreaksRepository } from './streaks.repository';
 import { StreakRewardsRepository } from './streak-rewards.repository';
+import { FreezeService } from './freeze.service';
 import { PointsService } from '../points/points.service';
 import { StreakProfile } from '../../shared-types/streaks';
 
@@ -15,6 +16,7 @@ function profile(overrides: Partial<StreakProfile> = {}): StreakProfile {
 describe('StreaksService', () => {
   let repo: jest.Mocked<Pick<StreaksRepository, 'getProfile' | 'putProfile' | 'getActivity' | 'putActivity'>>;
   let rewards: jest.Mocked<Pick<StreakRewardsRepository, 'append' | 'listForPlayer'>>;
+  let freeze: jest.Mocked<Pick<FreezeService, 'ensureMonthlyGrant' | 'protectDay' | 'getFreezes'>>;
   let points: jest.Mocked<Pick<PointsService, 'creditBonus'>>;
   let service: StreaksService;
   let stored: StreakProfile | null;
@@ -28,10 +30,15 @@ describe('StreaksService', () => {
       putActivity: jest.fn(),
     } as never;
     rewards = { append: jest.fn(), listForPlayer: jest.fn() } as never;
+    freeze = {
+      ensureMonthlyGrant: jest.fn(() => false),
+      protectDay: jest.fn(async () => ({ protected: false, consumed: false })),
+      getFreezes: jest.fn(),
+    } as never;
     points = {
       creditBonus: jest.fn(async () => ({ monthlyPoints: 0, lifetimePoints: 0, currentTier: 1, tierChanged: false, bonusTxnTimestamp: 1 })),
     } as never;
-    service = new StreaksService(repo as never, rewards as never, points as never);
+    service = new StreaksService(repo as never, rewards as never, freeze as never, points as never);
   });
 
   it('increments the login streak on a consecutive day (FR-001)', async () => {

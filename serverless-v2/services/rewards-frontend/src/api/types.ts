@@ -73,3 +73,66 @@ export interface NotificationsMeta {
   unreadCount: number;
   total: number;
 }
+
+// --- Daily Streaks ---
+
+export interface MilestoneInfo {
+  days: number;
+  reward: number;
+  daysRemaining: number;
+}
+
+export interface StreakState {
+  loginStreak: number;
+  playStreak: number;
+  bestLoginStreak: number;
+  bestPlayStreak: number;
+  freezesAvailable: number;
+  nextLoginMilestone: MilestoneInfo | null;
+  nextPlayMilestone: MilestoneInfo | null;
+  lastLoginDate: string | null;
+  lastPlayDate: string | null;
+}
+
+export interface StreakActionResult {
+  loginStreak: number;
+  playStreak: number;
+  changed: boolean;
+  freezeConsumed: boolean;
+  rewardsEarned: { type: string; milestone: number; points: number }[];
+}
+
+export type StreakActivity = 'none' | 'login_only' | 'played' | 'freeze' | 'broken';
+
+export interface CalendarDay {
+  date: string;
+  activity: StreakActivity;
+  loginStreak: number;
+  playStreak: number;
+}
+
+export interface StreakCalendar {
+  month: string;
+  days: CalendarDay[];
+}
+
+export interface StreakReward {
+  rewardId: string;
+  type: 'login_milestone' | 'play_milestone';
+  milestone: number;
+  points: number;
+  streakCount: number;
+  createdAt: string;
+}
+
+export interface FreezeRecord {
+  date: string;
+  source: 'free_monthly' | 'purchased';
+  createdAt: string;
+}
+
+export interface FreezeInfo {
+  freezesAvailable: number;
+  freezesUsedThisMonth: number;
+  history: FreezeRecord[];
+}
