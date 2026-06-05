@@ -1,79 +1,120 @@
-import { Container, Typography, Box, Grid, Button, Alert, CircularProgress, Stack, Snackbar } from '@mui/material';
-import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment';
 import { useState } from 'react';
+import { Box, Button } from '@mui/material';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { RootState } from '../store';
-import { useGetStreaksQuery, useCheckInMutation } from '../api/rewardsApi';
-import StreakSummary from '../features/streaks/StreakSummary';
-import MilestoneProgress from '../features/streaks/MilestoneProgress';
-import CalendarHeatMap from '../features/streaks/CalendarHeatMap';
-import FreezePanel from '../features/streaks/FreezePanel';
-import StreakRewardLog from '../features/streaks/StreakRewardLog';
+import { useGetStreaksQuery, useGetDashboardQuery, useCheckInMutation } from '../api/rewardsApi';
+import AppShell from '../shell/AppShell';
+import AppBar, { type AppView } from '../shell/AppBar';
+import StreakHeroes from '../features/streaks/StreakHeroes';
+import NextMilestones from '../features/streaks/NextMilestones';
+import ActivityHeatmap from '../features/streaks/ActivityHeatmap';
+import StreakFreezes from '../features/streaks/StreakFreezes';
+import StreakRewards from '../features/streaks/StreakRewards';
+import Toast, { type ToastData } from '../components/Toast';
+import confetti from '../components/confetti';
+import { LoadingState, ErrorState } from '../components/states';
 
 function Streaks() {
   const playerId = useSelector((s: RootState) => s.auth.playerId);
   const navigate = useNavigate();
-  const { data, isLoading, isError } = useGetStreaksQuery(undefined, { skip: !playerId });
+  const { data, isLoading, isError, refetch } = useGetStreaksQuery(undefined, { skip: !playerId });
+  const { data: dashboard } = useGetDashboardQuery(undefined, { skip: !playerId });
   const [checkIn, { isLoading: checkingIn }] = useCheckInMutation();
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastData | null>(null);
+  const [checkedIn, setCheckedIn] = useState(false);
+  const [toastSeq, setToastSeq] = useState(0);
 
   if (!playerId) return <Navigate to="/login" replace />;
 
+  const showToast = (title: string, sub?: string) => {
+    setToastSeq((n) => {
+      const id = n + 1;
+      setToast({ id, title, sub });
+      return id;
+    });
+  };
+
   const handleCheckIn = async () => {
-    const res = await checkIn().unwrap();
-    const earned = res.rewardsEarned.map((r) => `+${r.points} (${r.milestone}-day)`).join(', ');
-    setToast(res.changed ? `Checked in! Login streak ${res.loginStreak}${earned ? ` — ${earned}` : ''}` : 'Already checked in today');
+    try {
+      const res = await checkIn().unwrap();
+      if (res.changed) {
+        setCheckedIn(true);
+        confetti.fire();
+        const earned = res.rewardsEarned.map((r) => `+${r.points} · ${r.milestone}-day`).join(', ');
+        showToast(`Checked in! Login streak ${res.loginStreak}`, earned || undefined);
+      } else {
+        showToast('Already checked in today', 'Come back tomorrow to extend your streak');
+      }
+    } catch {
+      showToast('Check-in failed', 'Please try again in a moment');
+    }
+  };
+
+  const onNavigate = (view: AppView) => {
+    if (view === 'rewards') navigate('/');
   };
 
   return (
-    <Container maxWidth="lg" sx={{ mt: 4, mb: 6 }}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
-        <Box display="flex" alignItems="center" gap={1.5}>
-          <LocalFireDepartmentIcon sx={{ fontSize: 36, color: '#FF6B35' }} />
-          <Typography variant="h4" fontWeight={800}>
-            Streaks
-          </Typography>
-        </Box>
-        <Stack direction="row" gap={1}>
-          <Button variant="outlined" size="small" onClick={() => navigate('/')}>
-            ← Rewards
+    <AppShell>
+      <AppBar
+        active="streaks"
+        playerId={playerId}
+        unreadCount={dashboard?.unreadNotifications ?? 0}
+        onNavigate={onNavigate}
+        primaryAction={
+          <Button
+            variant="contained"
+            startIcon={<CheckCircleIcon />}
+            onClick={handleCheckIn}
+            disabled={checkingIn}
+          >
+            {checkedIn ? 'Checked in' : 'Daily check-in'}
           </Button>
-          <Button variant="contained" onClick={handleCheckIn} disabled={checkingIn}>
-            Daily check-in
-          </Button>
-        </Stack>
-      </Stack>
+        }
+      />
 
-      {isLoading && (
-        <Box display="flex" justifyContent="center" py={6}>
-          <CircularProgress />
-        </Box>
+      {isLoading && <LoadingState label="Loading your streaks…" />}
+      {isError && (
+        <ErrorState message="Could not load your streaks. Is the API running?" onRetry={() => refetch()} />
       )}
-      {isError && <Alert severity="error">Could not load your streaks. Is the API running?</Alert>}
 
       {data && (
-        <Grid container spacing={3}>
-          <Grid item xs={12} md={6}>
-            <StreakSummary state={data} />
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <MilestoneProgress state={data} />
-          </Grid>
-          <Grid item xs={12}>
-            <CalendarHeatMap />
-          </Grid>
-          <Grid item xs={12} md={5}>
-            <FreezePanel />
-          </Grid>
-          <Grid item xs={12} md={7}>
-            <StreakRewardLog />
-          </Grid>
-        </Grid>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+          <Box
+            className="neon-rise"
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: '0.9fr 1.4fr' },
+              gap: '22px',
+              alignItems: 'start',
+            }}
+          >
+            <StreakHeroes state={data} />
+            <NextMilestones state={data} />
+          </Box>
+          <Box className="neon-rise" sx={{ animationDelay: '0.06s' }}>
+            <ActivityHeatmap />
+          </Box>
+          <Box
+            className="neon-rise"
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: '1fr 1.5fr' },
+              gap: '22px',
+              alignItems: 'start',
+              animationDelay: '0.12s',
+            }}
+          >
+            <StreakFreezes />
+            <StreakRewards />
+          </Box>
+        </Box>
       )}
 
-      <Snackbar open={!!toast} autoHideDuration={4000} onClose={() => setToast(null)} message={toast ?? ''} />
-    </Container>
+      <Toast toast={toast} onClose={() => setToast(null)} />
+    </AppShell>
   );
 }
 

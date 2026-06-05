@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
-import StreakSummary from './StreakSummary';
+import StreakHeroes from './StreakHeroes';
 import type { StreakState } from '../../api/types';
 
 const state: StreakState = {
@@ -15,12 +15,12 @@ const state: StreakState = {
   lastPlayDate: '2026-06-01',
 };
 
-describe('StreakSummary', () => {
-  it('shows current login/play streaks and bests', () => {
-    render(<StreakSummary state={state} />);
+describe('StreakHeroes', () => {
+  it('shows current login/play streaks and personal bests', () => {
+    render(<StreakHeroes state={state} />);
     expect(screen.getByLabelText('Login streak')).toHaveTextContent('12');
     expect(screen.getByLabelText('Play streak')).toHaveTextContent('5');
-    expect(screen.getByText('best 45')).toBeInTheDocument();
-    expect(screen.getByText('best 22')).toBeInTheDocument();
+    expect(screen.getByText('personal best 45')).toBeInTheDocument();
+    expect(screen.getByText('personal best 22')).toBeInTheDocument();
   });
 });
