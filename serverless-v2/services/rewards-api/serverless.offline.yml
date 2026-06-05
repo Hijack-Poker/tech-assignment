@@ -9,10 +9,20 @@ provider:
   region: us-east-1
   environment:
     STAGE: local
+    # serverless-offline runs the handler with only this declared environment, so the
+    # DynamoDB Local wiring must be injected here (pulled from container env, local defaults).
+    DYNAMODB_ENDPOINT: ${env:DYNAMODB_ENDPOINT, 'http://dynamodb-local:8000'}
+    AWS_ACCESS_KEY_ID: ${env:AWS_ACCESS_KEY_ID, 'local'}
+    AWS_SECRET_ACCESS_KEY: ${env:AWS_SECRET_ACCESS_KEY, 'local'}
+    REWARDS_PLAYERS_TABLE: ${env:REWARDS_PLAYERS_TABLE, 'rewards-players'}
+    REWARDS_TRANSACTIONS_TABLE: ${env:REWARDS_TRANSACTIONS_TABLE, 'rewards-transactions'}
+    REWARDS_LEADERBOARD_TABLE: ${env:REWARDS_LEADERBOARD_TABLE, 'rewards-leaderboard'}
+    REWARDS_NOTIFICATIONS_TABLE: ${env:REWARDS_NOTIFICATIONS_TABLE, 'rewards-notifications'}
+    ADMIN_API_TOKEN: ${env:ADMIN_API_TOKEN, 'local-admin'}
 
 functions:
   api:
-    handler: handler.api
+    handler: dist/main.api
     events:
       - httpApi: '*'
 

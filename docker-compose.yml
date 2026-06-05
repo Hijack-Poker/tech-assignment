@@ -308,7 +308,7 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        npm install && npx serverless offline --config serverless.offline.yml --host 0.0.0.0
+        npm install && npm run build && npx serverless offline --config serverless.offline.yml --host 0.0.0.0
 
   rewards-frontend:
     image: node:22-alpine
@@ -319,7 +319,7 @@ services:
     volumes:
       - ./serverless-v2/services/rewards-frontend:/app
     environment:
-      VITE_API_URL: http://localhost:5000
+      VITE_API_URL: http://localhost:${REWARDS_API_PORT:-5000}
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |

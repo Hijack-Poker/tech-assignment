@@ -1,34 +1,78 @@
-import { Container, Typography, Paper, Box, Alert } from '@mui/material';
-import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
+import { Box, Button } from '@mui/material';
+import LogoutIcon from '@mui/icons-material/Logout';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
+import { RootState, logout } from '../store';
+import { useGetDashboardQuery, rewardsApi } from '../api/rewardsApi';
+import AppShell from '../shell/AppShell';
+import AppBar, { type AppView } from '../shell/AppBar';
+import TierHero from '../features/tier/TierHero';
+import Leaderboard from '../features/leaderboard/Leaderboard';
+import TierLadder from '../features/tier/TierLadder';
+import PointsHistory from '../features/history/PointsHistory';
+import { LoadingState, ErrorState } from '../components/states';
 
 function Dashboard() {
+  const playerId = useSelector((s: RootState) => s.auth.playerId);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { data, isLoading, isError, refetch } = useGetDashboardQuery(undefined, { skip: !playerId });
+
+  if (!playerId) return <Navigate to="/login" replace />;
+
+  const handleLogout = () => {
+    localStorage.removeItem('playerId');
+    dispatch(logout());
+    dispatch(rewardsApi.util.resetApiState()); // drop cached data for the previous identity
+    navigate('/login');
+  };
+
+  const onNavigate = (view: AppView) => {
+    if (view === 'streaks') navigate('/streaks');
+  };
+
   return (
-    <Container maxWidth="lg" sx={{ mt: 4 }}>
-      <Box display="flex" alignItems="center" gap={2} mb={4}>
-        <EmojiEventsIcon sx={{ fontSize: 40, color: 'primary.main' }} />
-        <Typography variant="h4" fontWeight={700}>
-          Rewards Dashboard
-        </Typography>
-      </Box>
+    <AppShell>
+      <AppBar
+        active="rewards"
+        playerId={playerId}
+        unreadCount={data?.unreadNotifications ?? 0}
+        onNavigate={onNavigate}
+        primaryAction={
+          <Button variant="outlined" startIcon={<LogoutIcon />} onClick={handleLogout}>
+            Log out
+          </Button>
+        }
+      />
 
-      <Alert severity="info" sx={{ mb: 3 }}>
-        This is the placeholder dashboard. Build your rewards UI here!
-      </Alert>
+      {isLoading && <LoadingState label="Loading your rewards…" />}
+      {isError && (
+        <ErrorState message="Could not load your rewards. Is the API running?" onRetry={() => refetch()} />
+      )}
 
-      <Paper sx={{ p: 4, textAlign: 'center' }}>
-        <Typography variant="h6" color="text.secondary" gutterBottom>
-          Your Challenge
-        </Typography>
-        <Typography variant="body1" color="text.secondary" paragraph>
-          Build a rewards dashboard that displays player tier, points balance,
-          transaction history, and a leaderboard.
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          The API is running at <code>http://localhost:5000</code> — check the
-          challenge docs for the full API contract.
-        </Typography>
-      </Paper>
-    </Container>
+      {data && (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+          <Box
+            className="neon-rise"
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: '1.32fr 1fr' },
+              gap: '22px',
+              alignItems: 'start',
+            }}
+          >
+            <TierHero summary={data.summary} rank={data.ownRank?.rank ?? null} />
+            <Leaderboard top={data.leaderboardTop} ownRank={data.ownRank} />
+          </Box>
+          <Box className="neon-rise" sx={{ animationDelay: '0.06s' }}>
+            <TierLadder tierValue={data.summary.tier.value} monthlyPoints={data.summary.monthlyPoints} />
+          </Box>
+          <Box className="neon-rise" sx={{ animationDelay: '0.12s' }}>
+            <PointsHistory />
+          </Box>
+        </Box>
+      )}
+    </AppShell>
   );
 }
 
