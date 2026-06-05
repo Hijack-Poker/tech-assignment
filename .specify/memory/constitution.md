@@ -1,29 +1,31 @@
 <!--
 SYNC IMPACT REPORT
-Version change: [TEMPLATE/unversioned] → 1.0.0
-Bump rationale: Initial ratification — template placeholders replaced with concrete,
-project-grounded principles. First MAJOR baseline (1.0.0).
+Version change: 1.0.0 → 1.1.0
+Bump rationale: MINOR — Principle I (Code Quality) materially expanded with explicit
+clean-code standards (small functions, low complexity, no magic values, fail-fast error
+handling, self-documenting code, Boy Scout Rule) per maintainer request to codify "good
+coding standards and clean code." No principles removed or redefined.
 
-Modified principles (template slot → concrete principle):
-  [PRINCIPLE_1] → I. Code Quality (NON-NEGOTIABLE)
-  [PRINCIPLE_2] → II. Testing Standards (NON-NEGOTIABLE)
-  [PRINCIPLE_3] → III. User Experience Consistency
-  [PRINCIPLE_4] → IV. Performance Requirements
-  [PRINCIPLE_5] → (removed; user requested four focus areas)
+Modified principles:
+  I. Code Quality (NON-NEGOTIABLE) — expanded with concrete clean-code rules
+  II–IV — unchanged
 
-Added sections:
-  - Technology & Security Standards (Section 2)
-  - Development Workflow & Quality Gates (Section 3)
-
-Removed sections: none (5th principle slot intentionally dropped per scope)
+Added sections: none
+Removed sections: none
 
 Templates requiring updates:
   ✅ .specify/templates/plan-template.md — "Constitution Check" gate is generic
      (derives gates from this file at runtime); no edit needed.
   ✅ .specify/templates/spec-template.md — no hardcoded principle refs; aligned.
-  ✅ .specify/templates/tasks-template.md — no hardcoded principle refs; aligned.
+  ✅ .specify/templates/tasks-template.md — generic lint/format task (T003) aligns
+     with the expanded Code Quality principle; no edit needed.
 
-Follow-up TODOs: none. Ratification date set to initial adoption date (2026-05-30).
+Follow-up TODOs: none. Ratification date unchanged (2026-05-30).
+
+--- prior report (1.0.0) ---
+Initial ratification — template placeholders replaced with concrete, project-grounded
+principles. First baseline. Principle 5 slot intentionally dropped (four focus areas).
+Added: Technology & Security Standards; Development Workflow & Quality Gates.
 -->
 
 # Hijack Poker Constitution
@@ -32,20 +34,36 @@ Follow-up TODOs: none. Ratification date set to initial adoption date (2026-05-3
 
 ### I. Code Quality (NON-NEGOTIABLE)
 
-Code quality is enforced by tooling and review, not left to discretion.
+Code quality is enforced by tooling and review, not left to discretion. Clean code is the
+default: every change MUST leave the codebase as readable as, or more readable than, it was.
 
 - All code MUST pass the stack's linters and formatters before merge (ESLint + Prettier
-  for JS/TS, Pint/PHP-CS-Fixer for PHP/Laravel, `dotnet format` for C#/Unity).
-- Functions MUST be single-purpose and small; modules MUST NOT duplicate logic (DRY) and
-  MUST NOT carry dead code or commented-out blocks.
-- Shared behavior MUST live in shared modules (`serverless-v2/shared/`,
-  `apps/games/common/`) rather than being copy-pasted across services.
-- Naming MUST be intention-revealing; non-obvious decisions MUST carry a comment that
-  explains *why*, not *what*.
+  for JS/TS, Pint/PHP-CS-Fixer for PHP/Laravel, `dotnet format` for C#/Unity). Formatting
+  is mechanical and MUST NOT be debated in review.
+- Functions MUST be single-purpose and small (target ≤ 40 lines, one level of abstraction);
+  cyclomatic complexity SHOULD stay low (guard clauses over deep nesting, early returns
+  over `else` ladders). A function that needs a section comment to be understood MUST be
+  split.
+- Code MUST be self-documenting: intention-revealing names for variables, functions, and
+  types; no abbreviations that aren't domain-standard. Comments explain *why*, never *what*;
+  code that needs a *what* comment MUST be rewritten to be clearer instead.
+- No magic numbers or string literals on money-, game-, or rules-paths; such values MUST be
+  named constants or configuration with a documented source of truth.
+- Modules MUST NOT duplicate logic (DRY) and MUST NOT carry dead code, commented-out
+  blocks, or unused exports. Shared behavior MUST live in shared modules
+  (`serverless-v2/shared/`, `apps/games/common/`) rather than being copy-pasted across
+  services.
+- Error handling MUST be explicit and fail-fast: validate inputs at boundaries, surface
+  failures rather than swallowing them, and never leave an empty `catch`. Errors MUST carry
+  enough context to diagnose without a debugger.
+- Boy Scout Rule: when touching a file, the author MUST clean up adjacent small messes
+  (naming, dead code, obvious duplication) within the change's scope, without expanding it
+  into an unrelated refactor.
 - No direct pushes to the default branch; every change MUST be reviewed and approved.
 
-Rationale: A polyglot poker platform accumulates complexity quickly. Automated gates plus
-mandatory review keep the codebase navigable, reviewable, and safe to change.
+Rationale: A polyglot poker platform accumulates complexity quickly. Automated gates,
+clean-code discipline, and mandatory review keep the codebase navigable, reviewable, and
+safe to change — and keep money- and game-state logic legible to the next reader.
 
 ### II. Testing Standards (NON-NEGOTIABLE)
 
@@ -128,4 +146,4 @@ the rule wins until formally amended.
 - Use `README.md` and `docs/` for runtime development guidance that complements—but does not
   override—this constitution.
 
-**Version**: 1.0.0 | **Ratified**: 2026-05-30 | **Last Amended**: 2026-05-30
+**Version**: 1.1.0 | **Ratified**: 2026-05-30 | **Last Amended**: 2026-06-04

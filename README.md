@@ -2,6 +2,11 @@
 
 Welcome to the Hijack Poker technical challenge. This repo provides a working serverless infrastructure skeleton that mirrors our production architecture. Your job is to build one of four challenge options on top of it.
 
+> 📌 **Submission:** Options **A (Rewards)** + **C (Daily Streaks)** with a high-fidelity
+> "Neon" front-end redesign. **Read the submission write-up →
+> [`specs/003-rewards-streaks-redesign/README.md`](specs/003-rewards-streaks-redesign/README.md)**
+> (option rationale, setup, implemented vs. deferred, architecture, API docs, tests).
+
 ## Prerequisites
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (with Docker Compose v2)
