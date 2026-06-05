@@ -1,14 +1,16 @@
-import { Container, Typography, Box, Grid, Button, Alert, CircularProgress, Stack } from '@mui/material';
-import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
+import { Box, Button } from '@mui/material';
+import LogoutIcon from '@mui/icons-material/Logout';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState, logout } from '../store';
 import { useGetDashboardQuery, rewardsApi } from '../api/rewardsApi';
-import SummaryCard from '../features/summary/SummaryCard';
-import LeaderboardWidget from '../features/leaderboard/LeaderboardWidget';
-import TierTimeline from '../features/timeline/TierTimeline';
-import HistoryTable from '../features/history/HistoryTable';
-import NotificationBell from '../features/notifications/NotificationBell';
+import AppShell from '../shell/AppShell';
+import AppBar, { type AppView } from '../shell/AppBar';
+import TierHero from '../features/tier/TierHero';
+import Leaderboard from '../features/leaderboard/Leaderboard';
+import TierLadder from '../features/tier/TierLadder';
+import PointsHistory from '../features/history/PointsHistory';
+import { LoadingState, ErrorState } from '../components/states';
 
 function Dashboard() {
   const playerId = useSelector((s: RootState) => s.auth.playerId);
@@ -25,59 +27,52 @@ function Dashboard() {
     navigate('/login');
   };
 
+  const onNavigate = (view: AppView) => {
+    if (view === 'streaks') navigate('/streaks');
+  };
+
   return (
-    <Container maxWidth="lg" sx={{ mt: 4, mb: 6 }}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
-        <Box display="flex" alignItems="center" gap={1.5}>
-          <EmojiEventsIcon sx={{ fontSize: 36, color: 'primary.main' }} />
-          <Box>
-            <Typography variant="h4" fontWeight={800}>
-              Rewards Dashboard
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Signed in as {playerId}
-            </Typography>
-          </Box>
-        </Box>
-        <Stack direction="row" alignItems="center" gap={1}>
-          <Button variant="outlined" size="small" onClick={() => navigate('/streaks')}>
-            🔥 Streaks
-          </Button>
-          <NotificationBell unreadCount={data?.unreadNotifications ?? 0} />
-          <Button variant="outlined" size="small" onClick={handleLogout}>
+    <AppShell>
+      <AppBar
+        active="rewards"
+        playerId={playerId}
+        unreadCount={data?.unreadNotifications ?? 0}
+        onNavigate={onNavigate}
+        primaryAction={
+          <Button variant="outlined" startIcon={<LogoutIcon />} onClick={handleLogout}>
             Log out
           </Button>
-        </Stack>
-      </Stack>
+        }
+      />
 
-      {isLoading && (
-        <Box display="flex" justifyContent="center" py={6}>
-          <CircularProgress />
-        </Box>
-      )}
+      {isLoading && <LoadingState label="Loading your rewards…" />}
       {isError && (
-        <Alert severity="error" action={<Button onClick={() => refetch()}>Retry</Button>}>
-          Could not load your rewards. Is the API running at the configured URL?
-        </Alert>
+        <ErrorState message="Could not load your rewards. Is the API running?" onRetry={() => refetch()} />
       )}
 
       {data && (
-        <Grid container spacing={3}>
-          <Grid item xs={12} md={7}>
-            <SummaryCard summary={data.summary} />
-          </Grid>
-          <Grid item xs={12} md={5}>
-            <LeaderboardWidget top={data.leaderboardTop} ownRank={data.ownRank} />
-          </Grid>
-          <Grid item xs={12}>
-            <TierTimeline />
-          </Grid>
-          <Grid item xs={12}>
-            <HistoryTable />
-          </Grid>
-        </Grid>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+          <Box
+            className="neon-rise"
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: '1.32fr 1fr' },
+              gap: '22px',
+              alignItems: 'start',
+            }}
+          >
+            <TierHero summary={data.summary} rank={data.ownRank?.rank ?? null} />
+            <Leaderboard top={data.leaderboardTop} ownRank={data.ownRank} />
+          </Box>
+          <Box className="neon-rise" sx={{ animationDelay: '0.06s' }}>
+            <TierLadder tierValue={data.summary.tier.value} monthlyPoints={data.summary.monthlyPoints} />
+          </Box>
+          <Box className="neon-rise" sx={{ animationDelay: '0.12s' }}>
+            <PointsHistory />
+          </Box>
+        </Box>
       )}
-    </Container>
+    </AppShell>
   );
 }
 
