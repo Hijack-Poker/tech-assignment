@@ -5,7 +5,6 @@ import type {
   DashboardSummary,
   HistoryRow,
   HistoryMeta,
-  TimelineEntry,
   NotificationItem,
   NotificationsMeta,
   StreakState,
@@ -39,13 +38,15 @@ export const rewardsApi = createApi({
       query: ({ limit, offset }) => `/player/rewards/history?limit=${limit}&offset=${offset}`,
       transformResponse: (r: EnvelopeWithMeta<HistoryRow[], HistoryMeta>) => ({ rows: r.data, meta: r.meta }),
     }),
-    getTimeline: builder.query<TimelineEntry[], void>({
-      query: () => '/player/rewards/timeline',
-      transformResponse: (r: Envelope<TimelineEntry[]>) => r.data,
-    }),
-    getNotifications: builder.query<{ items: NotificationItem[]; meta: NotificationsMeta }, { unread: boolean }>({
+    getNotifications: builder.query<
+      { items: NotificationItem[]; meta: NotificationsMeta },
+      { unread: boolean }
+    >({
       query: ({ unread }) => `/player/notifications?unread=${unread}`,
-      transformResponse: (r: EnvelopeWithMeta<NotificationItem[], NotificationsMeta>) => ({ items: r.data, meta: r.meta }),
+      transformResponse: (r: EnvelopeWithMeta<NotificationItem[], NotificationsMeta>) => ({
+        items: r.data,
+        meta: r.meta,
+      }),
       providesTags: ['Notifications'],
     }),
     dismissNotification: builder.mutation<{ unreadCount: number }, string>({
@@ -86,7 +87,6 @@ export const rewardsApi = createApi({
 export const {
   useGetDashboardQuery,
   useGetHistoryQuery,
-  useGetTimelineQuery,
   useGetNotificationsQuery,
   useDismissNotificationMutation,
   useGetStreaksQuery,

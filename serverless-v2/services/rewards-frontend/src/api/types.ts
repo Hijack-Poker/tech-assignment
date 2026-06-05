@@ -54,13 +54,6 @@ export interface HistoryMeta {
   total: number;
 }
 
-export interface TimelineEntry {
-  monthKey: string;
-  tier: number | null;
-  name: string | null;
-  monthlyPoints: number;
-}
-
 export interface NotificationItem {
   notificationId: string;
   type: 'tier_upgrade' | 'tier_downgrade' | 'milestone';
