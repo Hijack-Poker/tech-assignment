@@ -1,355 +1,322 @@
-# Hijack Poker — Technical Assignment
+# Hijack Poker — Daily Streaks (Option C)
 
-Welcome to the Hijack Poker technical challenge. This repo provides a working serverless infrastructure skeleton that mirrors our production architecture. Your job is to build one of four challenge options on top of it.
+A daily-engagement system for Hijack Poker: it tracks each player's **login** and
+**play** streaks, awards milestone bonuses, protects streaks with **freezes**, and
+surfaces all of it in a polished React dashboard plus a documented REST API a Unity
+mobile client can consume.
 
-## Prerequisites
+---
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (with Docker Compose v2)
-- [Node.js 22+](https://nodejs.org/) (for running tests and scripts locally)
+## 1. What & why
+
+This is Option **C — Daily Streaks** from the Hijack tech assignment, and it is a
+**deliberate extension of a strategy Hijack already runs live**, not a hypothetical
+feature. Hijack's current retention play is the manually-administered
+**"$100K Hot Streak Freeroll"** promo — a weekly, hours-played contest run by hand.
+It rewards *volume*, but there is no per-player, daily-granularity loop that rewards
+**consistency**, gives players a visible reason to return *every* day, and exposes a
+clean contract both the Unity client and a web dashboard can render.
+
+Daily Streaks productizes that "Hot Streak" pattern as a deterministic, **UTC-anchored
+streak engine**:
+
+- **Login streak** — consecutive UTC days the player opened the app.
+- **Play streak** — consecutive UTC days the player completed a hand (advanced
+  independently of login, via a server-to-server event from the hand processor).
+- **Milestone rewards** at 3 / 7 / 14 / 30 / 60 / 90 days, each firing exactly once
+  per streak instance.
+- **Freezes** that protect a streak across a single missed day, so one bad day doesn't
+  wipe a 60-day run (the single biggest churn risk in a streak product).
+
+Everything is anchored to a **single UTC calendar day** computed once per request, and
+both write paths (`check-in`, `hand-completed`) are **once-per-UTC-day idempotent**,
+backed by DynamoDB conditional writes — safe to retry, never double-counts.
+
+> Full product spec: [`docs/challenge-streaks.md`](docs/challenge-streaks.md). Requirements
+> (FR/NFR) live in [`PROJECT.md`](PROJECT.md).
+
+---
+
+## 2. Feature tour
+
+> 🎥 **Video walkthrough (5 min):** https://www.loom.com/share/879308972c34433c828cc8e6385c64c9
+
+![Streaks dashboard — player streak-001](docs/assets/dashboard.png)
+
+The default demo player is **`streak-001`** ("The Grinder") — the seed fixture tuned to
+exercise **all five heat-map states**. The seed **anchors its data to the day you run
+it**, so the dashboard opens on the **current UTC month** with live-looking history and
+stays current whenever a reviewer runs it (no stale fixed-date fixtures). The calendar
+arrows page back up to 90 days; `VITE_DEMO_MONTH=YYYY-MM` (see
+`streaks-frontend/.env.example`) can pin a specific opening month. The whole dashboard is
+**responsive / mobile-first** — it stacks cleanly down to a 375px phone with the desktop
+layout untouched.
+
+What ships:
+
+- **Login streak** (flame motif) and **play streak** (cards motif) — two independent
+  counters, each with its personal best. A `hand-completed` event advances `playStreak`
+  without touching `loginStreak`, and vice versa.
+- **Milestone rewards** — crossing 3 / 7 / 14 / 30 / 60 / 90 days awards bonus points
+  (login and play ladders differ; see [§5.2 of the API contract](API_CONTRACT.md)).
+  Each award is written atomically with a **FR-7 push-notification payload**
+  (`{ title, body, deepLink, milestone, type }`) stored on the reward record —
+  **content only, no delivery** (delivery is out of scope). A reward fires **once per
+  streak instance**: reset → re-reach → award again with a new `rewardId`.
+- **Freeze protection** — a missed day is detected and a freeze consumed **lazily, on
+  the next check-in** (the conceptual 01:00-UTC consumption). One freeze protects
+  **exactly one** missed day and applies to **both** streaks. A free freeze is granted
+  on the **1st of each UTC month**; operators can also grant freezes via the admin
+  endpoint (e.g. a purchased-balance top-up).
+- **The dashboard** — both counters, the 30-day heat map (gray / light-green /
+  dark-green / blue=freeze / red=broken), dual milestone progress bars, personal bests,
+  freeze status + history, and reward history. React + MUI + RTK Query on Hijack's
+  dark/orange brand (`#FF9800` on `#0D1117`).
+
+---
+
+## 3. Quick start
+
+**Prerequisites**
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Docker Compose v2)
+- [Node.js 22+](https://nodejs.org/) — for the seed script and running tests locally
 - Git
 
-## Challenge Options
-
-| Option | Challenge | Stack | Profile |
-|--------|-----------|-------|---------|
-| **A** | [Rewards System](https://hijack-poker.github.io/tech-assignment/#/challenge-rewards) | React + Serverless API + DynamoDB | `rewards` |
-| **B** | [Bomb Pots](https://hijack-poker.github.io/tech-assignment/#/challenge-bomb-pots) | Game Engine Pipeline (SQS → Lambda → EventBridge) | `engine` |
-| **C** | [Daily Streaks](https://hijack-poker.github.io/tech-assignment/#/challenge-streaks) | React + Serverless API + DynamoDB | `streaks` |
-| **D** | [Unity Game Client](https://hijack-poker.github.io/tech-assignment/#/challenge-unity-client) | Unity + C# + REST API | `engine` |
-
-Full challenge documentation: **https://hijack-poker.github.io/tech-assignment/**
-
----
-
-## Quick Start
-
-### 1. Clone & configure
+**Run it, top to bottom:**
 
 ```bash
-git clone <this-repo>
-cd tech-assignment
+# 0. (once) enable the versioned pre-push hook — runs tsc --noEmit + npm test
+#    for changed packages before every push. Never bypass with --no-verify.
+git config core.hooksPath .githooks
+
+# 1. copy env defaults
 cp .env.example .env
-```
 
-### 2. Start your challenge profile
-
-Each challenge option has a Docker Compose profile that starts only the services you need. All profiles include the `core` infrastructure (MySQL, Redis, DynamoDB Local).
-
-```bash
-# Option A: Rewards System
-docker compose --profile rewards up
-
-# Option B: Bomb Pots (Engine Pipeline)
-docker compose --profile engine up
-
-# Option C: Daily Streaks
+# 2. start the streaks stack: MySQL, Redis, DynamoDB Local (+ init that creates the
+#    4 streaks tables), streaks-api on :5001, streaks-frontend on :4001.
+#    First run takes 2-3 min while containers npm-install.
 docker compose --profile streaks up
+
+# 3. in a second terminal, seed deterministic demo data (players streak-001..010).
+#    Idempotent: it wipes the seed players' rows, then rewrites them.
+node scripts/seed-streaks.js        # or: npm run seed:streaks
+
+# 4. open the dashboard
+open http://localhost:4001          # demo player streak-001, current UTC month
 ```
 
-> First run takes 2–3 minutes as containers install npm dependencies. Subsequent starts are faster.
+Health check: `curl http://localhost:5001/api/v1/health` →
+`{"service":"streaks-api","status":"ok",...}`
 
-### 3. Verify it's running
+### Working curl examples
 
-**Option A — Rewards:**
-
-| Service | URL |
-|---------|-----|
-| Rewards API health | http://localhost:5000/api/v1/health |
-| Rewards Frontend | http://localhost:4000 |
-
-**Option B — Engine Pipeline:**
-
-| Service | URL |
-|---------|-----|
-| Holdem Processor health | http://localhost:3030/health |
-| Cash Game Broadcast health | http://localhost:3032/health |
-| Hand Viewer UI | http://localhost:8080 |
-
-**Option C — Streaks:**
-
-| Service | URL |
-|---------|-----|
-| Streaks API health | http://localhost:5001/api/v1/health |
-| Streaks Frontend | http://localhost:4001 |
-
-**Option D — Unity Game Client:**
-
-| Service | URL |
-|---------|-----|
-| Holdem Processor health | http://localhost:3030/health |
-| Table state | http://localhost:3030/table/1 |
-
-> Option D uses the same `engine` Docker profile as Option B. The Unity app runs natively in the Unity Editor (not in Docker) and connects to the holdem-processor API. See `unity-client/README.md` for Unity project setup.
-
-### 4. Stop everything
+These run green against the live `:5001` service after seeding. Outputs below are
+representative for the default demo player `streak-001` ("The Grinder") — the streak
+counts are fixed by the seed; the **dates reflect the day you seeded** (the seed anchors
+its data to "today"):
 
 ```bash
-docker compose --profile <your-profile> down
+BASE=http://localhost:5001
+PID='streak-001'
+SECRET='dev-internal-secret'
 
-# To also remove database volumes (full reset):
-docker compose --profile <your-profile> down -v
-```
+# Current streak state (FR-5.1)
+curl $BASE/api/v1/player/streaks -H "X-Player-Id: $PID"
+# → {"loginStreak":12,"playStreak":6,"bestLoginStreak":30,"bestPlayStreak":6,
+#    "freezesAvailable":1,"nextLoginMilestone":{"days":14,"reward":400,"daysRemaining":2},
+#    "nextPlayMilestone":{"days":7,"reward":300,"daysRemaining":1},
+#    "lastLoginDate":"<seed day>","lastPlayDate":"<seed day>"}
 
----
+# Freeze balance + consumption history (FR-5.5)
+curl $BASE/api/v1/player/streaks/freezes -H "X-Player-Id: $PID"
+# → {"freezesAvailable":1,"freezesUsedThisMonth":1,"lastFreezeGrantDate":"<this month>",
+#    "history":[{"date":"<this month>","source":"free_monthly"}]}
 
-## Architecture Overview
-
-```
-┌──────────────────────────────────────────────────────────────────┐
-│  Docker Compose Profiles                                         │
-│                                                                  │
-│  core:    MySQL 8.0 │ Redis 7 │ DynamoDB Local                   │
-│                                                                  │
-│  engine:  core + ElasticMQ (SQS) + EventBridge Mock              │
-│           + Holdem Processor (:3030) + Broadcast (:3032)         │
-│           + Hand Viewer (:8080)                                  │
-│                                                                  │
-│  rewards: core + Rewards API (:5000) + React Frontend (:4000)    │
-│                                                                  │
-│  streaks: core + Streaks API (:5001) + React Frontend (:4001)    │
-└──────────────────────────────────────────────────────────────────┘
-```
-
-### Engine Pipeline (Option B)
-
-```
-                  ┌──────────┐    ┌─────────────────┐    ┌─────────────────┐    ┌───────────────┐
-HTTP POST ──────► │ ElasticMQ│───►│ Holdem Processor │───►│ EventBridge Mock│───►│ Cash Game     │
-/process          │  (SQS)   │    │   (Lambda)       │    │                 │    │ Broadcast     │
-                  └──────────┘    └────────┬─────────┘    └─────────────────┘    └───────────────┘
-                                           │
-                                      ┌────▼────┐
-                                      │  MySQL  │
-                                      │ (state) │
-                                      └─────────┘
-```
-
-The holdem processor runs a **16-step state machine** for each poker hand:
-
-```
-GAME_PREP → SETUP_DEALER → SETUP_SMALL_BLIND → SETUP_BIG_BLIND → DEAL_CARDS
-→ PRE_FLOP_BETTING_ROUND → DEAL_FLOP → FLOP_BETTING_ROUND → DEAL_TURN
-→ TURN_BETTING_ROUND → DEAL_RIVER → RIVER_BETTING_ROUND
-→ AFTER_RIVER_BETTING_ROUND → FIND_WINNERS → PAY_WINNERS
-→ RECORD_STATS_AND_NEW_HAND
-```
-
-Each call to `processTable(tableId)` advances the hand by **one step**. After the final step, the next call starts a new hand automatically.
-
-### API + Frontend (Options A & C)
-
-```
-React Frontend (Vite) → Serverless API (serverless-offline) → DynamoDB Local
-```
-
----
-
-## Hand Viewer UI (Option B)
-
-A simple vanilla JS poker table UI is included for visualizing the hand processing pipeline.
-
-### Running the Hand Viewer
-
-The Hand Viewer is served automatically when running the `engine` profile:
-
-```bash
-docker compose --profile engine up -d
-```
-
-Then open http://localhost:8080.
-
-### What it shows
-
-- Green felt poker table with 6 player seats
-- Community cards dealt to the center (flop, turn, river)
-- Player stacks, bets, and actions at each seat
-- Dealer / SB / BB position badges
-- Cards face-down during play, revealed at showdown
-- Winner highlighting with hand rank and payout
-- Step-by-step log of the hand processing
-
-### Controls
-
-| Button | Action |
-|--------|--------|
-| **Next Step** | Advance one state machine step |
-| **Auto Play** | Automatically cycle through steps |
-| **Speed** (1s/0.5s/0.25s/2s) | Auto-play interval |
-| **Reset** | Refresh table state |
-
----
-
-## Project Structure
-
-```
-tech-assignment/
-├── docker-compose.yml              # All services with profiles
-├── .env.example                    # Environment variable defaults
-├── infrastructure/
-│   ├── elasticmq.conf              # SQS queue definitions
-│   └── mysql-init/
-│       └── 01-schema.sql           # Database schema + seed data
-├── scripts/
-│   ├── init-dynamodb.sh            # Create DynamoDB tables
-│   ├── seed-rewards.js             # Seed rewards data (Option A)
-│   ├── seed-streaks.js             # Seed streaks data (Option C)
-│   └── simulate-hands.js           # Send SQS messages (Option B)
-├── ui/
-│   └── index.html                  # Poker hand viewer (Option B)
-├── serverless-v2/
-│   ├── shared/                     # Shared code across all services
-│   │   ├── config/                 # db.js, redis.js, dynamo.js, logger.js
-│   │   ├── utils/                  # Common helpers (toMoney, etc.)
-│   │   └── games/common/           # Poker logic
-│   │       ├── constants.js        # GAME_HAND (0–16), PLAYER_STATUS, ACTION
-│   │       ├── cards.js            # Deck, shuffle, deal, hand evaluation
-│   │       ├── betting.js          # Bet processing
-│   │       ├── players.js          # Seat/player management
-│   │       └── pots.js             # Main/side pot calculation
-│   └── services/
-│       ├── holdem-processor/       # Option B: Hand processing Lambda
-│       ├── cash-game-broadcast/    # Option B: EventBridge → WebSocket
-│       ├── rewards-api/            # Option A: Rewards backend
-│       ├── rewards-frontend/       # Option A: React dashboard (Vite)
-│       ├── streaks-api/            # Option C: Streaks backend
-│       └── streaks-frontend/       # Option C: React UI (Vite)
-```
-
-### Shared Code
-
-All services mount `serverless-v2/shared/` for access to common config and game logic. In Docker, it's mounted at `/app/shared`. Locally, each service has a symlink: `shared -> ../../shared`.
-
----
-
-## Running Tests
-
-```bash
-# Holdem processor (15 tests)
-cd serverless-v2/services/holdem-processor && npm install && npm test
-
-# Rewards API (1 test)
-cd serverless-v2/services/rewards-api && npm install && npm test
-
-# Streaks API (1 test)
-cd serverless-v2/services/streaks-api && npm install && npm test
-```
-
----
-
-## Useful Commands
-
-```bash
-# Check which containers are running
-docker compose ps
-
-# View logs for a specific service
-docker compose logs holdem-processor --tail 50 -f
-
-# Restart a single service (picks up code changes)
-docker compose restart holdem-processor
-
-# Process one hand step manually (Option B)
-curl -X POST http://localhost:3030/process \
+# Internal: hand completed (FR-6) — shared secret, NOT X-Player-Id, playerId in the body
+curl -X POST $BASE/internal/streaks/hand-completed \
   -H 'Content-Type: application/json' \
-  -d '{"tableId": 1}'
+  -H "X-Internal-Secret: $SECRET" \
+  -d '{"playerId":"streak-001","tableId":456,"handId":"hand-789","completedAt":"2026-02-20T14:30:00Z"}'
+# → {"playerId":"streak-001","date":"2026-02-20","playStreakUpdated":true,
+#    "playStreak":1,"milestoneEarned":null}
 
-# Read current table state (Option B)
-curl http://localhost:3030/table/1
-
-# Connect to MySQL
-docker compose exec mysql mysql -uhijack -phijack_dev hijack_poker
-
-# Reset game state (Option B)
-docker compose exec mysql mysql -uhijack -phijack_dev hijack_poker \
-  -e "DELETE FROM game_players; DELETE FROM games;"
+# Admin: grant freezes (FR-3.3) — shared secret
+curl -X POST $BASE/api/v1/admin/streaks/freezes/grant \
+  -H 'Content-Type: application/json' \
+  -H "X-Internal-Secret: $SECRET" \
+  -d '{"playerId":"streak-001","count":2}'
+# → {"playerId":"streak-001","granted":2,"freezesAvailable":2,
+#    "source":"purchased","updatedAt":"..."}
 ```
 
----
+> The internal/admin calls **mutate** state. After running them, re-run
+> `node scripts/seed-streaks.js` to restore the clean demo fixtures.
 
-## Database
-
-### MySQL Schema (Options A & B)
-
-The `infrastructure/mysql-init/01-schema.sql` file creates tables and seed data on first run:
-
-| Table | Purpose |
-|-------|---------|
-| `players` | 6 seeded players (Alice, Bob, Charlie, Diana, Eve, Frank) |
-| `game_tables` | 2 poker tables (Starter Table 1/2 blinds, High Stakes 5/10) |
-| `games` | Hand state: step, dealer, blinds, community cards, deck, pot, winners |
-| `game_players` | Per-hand player state: seat, stack, cards, bets, action, winnings |
-| `game_stats` | Aggregate stats per player per table |
-| `ledger` | Financial transactions |
-
-### DynamoDB Tables (Options A & C)
-
-Created by `scripts/init-dynamodb.sh` (also run by the `dynamodb-init` container on startup):
-
-- `rewards-players` — Player tier and points
-- `rewards-transactions` — Points transaction history
-- `rewards-leaderboard` — Monthly leaderboard
-- `rewards-notifications` — Player notifications
-- `streaks-players` — Streak state
-- `streaks-activity` — Daily check-in records
-- `streaks-rewards` — Streak milestone rewards
-- `streaks-freeze-history` — Freeze usage history
-- `connections` — WebSocket connection tracking (Option B)
-
----
-
-## Port Reference
-
-| Service | Port | Profile |
-|---------|------|---------|
-| MySQL | 3306 (or `MYSQL_EXTERNAL_PORT`) | core |
-| Redis | 6379 (or `REDIS_EXTERNAL_PORT`) | core |
-| DynamoDB Local | 8000 (or `DYNAMODB_EXTERNAL_PORT`) | core |
-| ElasticMQ (SQS) | 9324 | engine |
-| EventBridge Mock | 4010 | engine |
-| Holdem Processor | 3030 | engine |
-| Cash Game Broadcast | 3032 | engine |
-| Hand Viewer | 8080 (or `HAND_VIEWER_PORT`) | engine |
-| Rewards API | 5000 | rewards |
-| Rewards Frontend | 4000 | rewards |
-| Streaks API | 5001 | streaks |
-| Streaks Frontend | 4001 | streaks |
-
-### Port Conflicts
-
-If you have other services running on these ports, edit `.env` to remap the external ports:
+**Stop / reset:**
 
 ```bash
-# Example: remap core services to avoid conflicts
-MYSQL_EXTERNAL_PORT=3307
-REDIS_EXTERNAL_PORT=6380
-DYNAMODB_EXTERNAL_PORT=8001
+docker compose --profile streaks down      # stop
+docker compose --profile streaks down -v   # also wipe DB volumes (full reset)
 ```
 
 ---
 
-## Troubleshooting
+## 4. Architecture (brief)
 
-**Containers take a long time on first start?**
-- Normal. Each service container runs `npm install` on first boot. Subsequent restarts are faster because `node_modules` is cached in the container volume.
-
-**MySQL connection refused?**
-- MySQL takes ~15 seconds to initialize on first run. Other services wait for its health check before starting. Check status: `docker compose ps`
-
-**Port already in use?**
-- Another service is using the port. Remap in `.env` (see [Port Conflicts](#port-conflicts)).
-
-**Lambda timeout errors?**
-- Default Lambda timeout is 30 seconds. If you see `[504] Lambda timeout`, your function is likely hanging on an external call. Check EventBridge/MySQL connectivity in the logs.
-
-**Changes not picked up?**
-- Service code is volume-mounted, but serverless-offline doesn't hot-reload. Restart the service: `docker compose restart <service-name>`
-
-**Want a completely fresh start?**
-```bash
-docker compose --profile <your-profile> down -v
-docker compose --profile <your-profile> up
 ```
-This removes all database volumes and reinitializes from scratch.
+React dashboard (Vite :4001)  ──HTTP──►  Streaks API (serverless-offline :5001)  ──►  DynamoDB Local
+   RTK Query, X-Player-Id                handler → service → repository                  4 tables
+```
 
-**Tests fail with "Cannot find module"?**
-- Run `npm install` in the service directory first. Docker installs deps inside the container, but local test runs need local `node_modules`.
+**Layered, always** (CLAUDE.md Inv. 6): every request flows **handler → service →
+repository**. Handlers do HTTP + validation only; all streak/freeze/reward/calendar
+logic lives in `services/`; all DynamoDB IO lives in `repositories/`. No `docClient`
+calls leak into handlers.
+
+**4-table DynamoDB model** (created by `docker-compose` `dynamodb-init`; keys are frozen):
+
+| Table | PK / SK | Holds |
+|---|---|---|
+| `streaks-players` | `playerId` | Current streak state, bests, freeze balance |
+| `streaks-activity` | `playerId` / `date` | One row per UTC day (login/play/freeze/broken flags) |
+| `streaks-rewards` | `playerId` / `rewardId` | Milestone rewards + the `notification` payload Map |
+| `streaks-freeze-history` | `playerId` / `date` | Freeze **consumption** events |
+
+**Core invariants:**
+
+- **UTC calendar day, once per request.** Every "day" is a UTC day derived a single
+  time via `lib/utc.ts` (Luxon `DateTime.utc().toISODate()`). No device clocks.
+- **Idempotent writes.** `check-in` and `hand-completed` are once-per-UTC-day idempotent
+  via a conditional write (`attribute_not_exists(#date)`) on the dated activity row —
+  duplicate same-day calls return current state at `200`, never a double-increment.
+- **Atomic milestone awards.** A milestone reward + the `streak_bonus` ledger txn + the
+  `notification` payload + the player update are one `TransactWriteCommand` — never an
+  awarded-but-unrecorded reward.
+- **No Scans on hot paths.** A calendar month is one `Query` (`begins_with(#date, :ym)`).
+
+Depth: [`ARCHITECTURE.md`](ARCHITECTURE.md) (flows + ADRs), [`DATA_MODEL.md`](DATA_MODEL.md)
+(tables, access patterns, conditional writes), [`API_CONTRACT.md`](API_CONTRACT.md)
+(every route, shape, and error code).
+
+---
+
+## 5. Testing
+
+```bash
+# Backend — 177 tests (Jest + ts-jest)
+cd serverless-v2/services/streaks-api && npm install && npm test
+
+# Backend typecheck (strict TS)
+npm run typecheck            # tsc --noEmit
+
+# Frontend — 40 tests (Vitest + RTL + MSW)
+cd serverless-v2/services/streaks-frontend && npm install && npm test
+```
+
+**Test philosophy:**
+
+- **Exact-value TDD units** for all pure logic and IO-shaped services — `lib/utc.ts`,
+  the streak / freeze / reward / calendar services, and the repository
+  conditional-write/transaction helpers. The failing test is written first, with the
+  exact expected values (e.g. "consecutive day, `loginStreak = 4` → after check-in `5`").
+- **Integration tests** drive the Express app with **supertest against DynamoDB Local**,
+  covering the full check-in → streak update → milestone reward path.
+- **Frontend** is acceptance-test-driven: components render with the real Redux
+  `<Provider>`, the network is mocked with **MSW**, and assertions are on rendered output
+  (heat-map cell states, streak numbers, milestone copy).
+- **SM-5 machine-checkable invariants** — the idempotency guarantees (one check-in per
+  UTC day; first-hand-of-day advances, later hands no-op; one activity row; no
+  double-increment) are tagged tests (`SM-5(a/b/c/d)`), so the once-per-day contract is
+  enforced by CI, not by inspection.
+
+The backend suite exits clean (no `--forceExit`).
+
+---
+
+## 6. Implemented vs deferred
+
+| Slice | Scope | Status |
+|---|---|---|
+| **S0** | TypeScript foundation, toolchain, health route | ✅ Shipped |
+| **S1** | Login check-in core (streak advance/reset, idempotency) | ✅ Shipped |
+| **S2** | Play streak + internal `hand-completed` event | ✅ Shipped |
+| **S3** | Milestone rewards + FR-7 notification payload | ✅ Shipped |
+| **S4** | Freeze protection (lazy eval, monthly grant, admin grant) | ✅ Shipped |
+| **S5** | Calendar endpoint + deterministic seed | ✅ Shipped |
+| **S6** | React dashboard (counters, heat map, rewards, freezes) | ✅ Shipped |
+| **S7** | Hardening + docs (error contract, this README, API polish) | ✅ Shipped |
+
+The **Must + Should core (S0–S7) shipped first and complete** (the over-scope rule,
+PROJECT.md §7: a complete core beats a half-finished core chasing bonuses). With the core
+green, the **Could-Have bonus phase and the UX backlog were then built too** — all of the
+below now ship:
+
+| Bonus | Scope | Status |
+|---|---|---|
+| **S8** | FR-7 push-payload audit, **FR-8 admin view-history** (§4.8), **FR-10 scheduled-freeze cron** | ✅ Shipped — the cron calls the **same** `freeze.service` consume the lazy path uses (idempotent via the per-day freeze-history conditional write, ADR-2); the one sanctioned `Scan`. |
+| **S9** | **FR-9 share-card** SVG endpoint + dashboard "Share" affordance | ✅ Shipped — branded streak card via zero-dep server-side SVG; degrades to a minimal card, never 500s (ADR-8). `?format=png` → `400` (no rasterizer built). |
+| **S10** | NFR-10 GitHub Actions CI | ✅ Shipped — `streaks-ci.yml` mirrors the pre-push hook (`tsc --noEmit` + both suites on push/PR, Node 22, DynamoDB Local service). |
+| **BL-1** | Cinematic intro → login screen → dashboard flow | ✅ Shipped — branded intro video → art-deco "High Roller's Lounge" login (stub-auth sets `X-Player-Id`) → dashboard, with logout. |
+| **BL-2** | 3 selectable dashboard themes (runtime switch) | ✅ Shipped — `hijack-dark` / `hijack-lounge` (warm art-deco) / `hijack-neon`, switched live via a top-corner `1·2·3` control, persisted. |
+| **BL-3** | Mockup-driven visual polish | ✅ Shipped — dashboard matches the FR-4 mockup layout; the mockup's warm palette is BL-2's lounge theme. |
+| **BL-4** | Mobile-first responsiveness + polish | ✅ Shipped — the dashboard and login stack cleanly to a 375px phone (the desktop layout is byte-for-byte unchanged, gated behind breakpoints); the intro video falls back to a poster when a browser blocks autoplay (Low-Power Mode / Safari); reward history shows a milestone's rank badge **once** (first earning) while still logging every re-reach's points. |
+
+**Test status (streaks feature):** backend **177** + frontend **40** = **217 tests**, `tsc`
+clean, every slice gate re-verified live. Each package is `npm install && npm test` (see §5);
+the sibling skeleton services (`holdem-processor`, `rewards-api`, `cash-game-broadcast`) are
+**out of this feature's scope and untouched** — they pass once their own and the
+`serverless-v2/shared` `node_modules` are installed.
+
+> **What we'd do next** (genuinely remaining, none blocking): a PNG rasterizer for the
+> share-card (`?format=png` currently `400`s — SVG is the guaranteed format); replacing the
+> visual editor's per-breakpoint layout denylist with a `desktopOnly` flag on the `Editable`
+> wrapper (so canvas-tuned transforms auto-drop on mobile instead of being listed by id);
+> and promoting the "badge earned once for life" rule from a client-side derivation to an
+> explicit flag on the reward wire shape.
+
+---
+
+## 7. Trade-offs & decisions
+
+Architectural decisions are recorded as **ADRs in [`ARCHITECTURE.md §11`](ARCHITECTURE.md)**
+(11 ADRs) and every doc-conflict resolution in [`ASSUMPTIONS.md`](ASSUMPTIONS.md)
+(A-1…A-7, all reconciled in S7). Notable ones:
+
+- **Zero-dep `rewardId`** (A-7 / ADR-10) — instead of installing `ulid`, the reward id is
+  a zero-dependency, lexicographically-sortable string: a 15-digit zero-padded
+  epoch-millis prefix + a short base-36 suffix (`makeRewardId`). It sorts ascending by
+  time exactly like a ULID's time component, so a rewards `Query` with
+  `ScanIndexForward=false` returns newest-first directly — preserving the only property
+  the access pattern needs while keeping the dep budget intact.
+- **500, not 503, for DB-down** (A-3 / ADR-11) — an unhandled DynamoDB/server failure
+  returns `500 InternalError` with the canonical `{ error, message }` shape. The wire
+  error catalogue (API_CONTRACT.md §3) is canonical for status codes; there is no 503.
+- **Canonical `/api/v1/player/streaks…` + alias** (ADR-6) — the Unity-contract path is
+  canonical; the skeleton's `/api/v1/streaks…` is kept as a backward-compatible alias
+  routed to the same handlers.
+- **`serverless-esbuild ^1.55.0`** (A-4) — the planning literal `^0.8.0` doesn't exist on
+  npm and can't transpile `.ts` handlers for current serverless-offline; the 1.x line is
+  what actually builds and runs the TS service.
+
+---
+
+## 8. Repo layout (streaks-relevant)
+
+```
+skeleton/
+├── docker-compose.yml                  # `streaks` profile + the 4-table dynamodb-init
+├── .env.example                        # env defaults (INTERNAL_API_SECRET=dev-internal-secret)
+├── .githooks/                          # pre-push: tsc --noEmit + npm test
+├── scripts/seed-streaks.js             # deterministic, idempotent seed (streak-001..010)
+├── serverless-v2/services/
+│   ├── streaks-api/                    # TS backend: handlers → services → repositories
+│   └── streaks-frontend/               # React + MUI + RTK Query dashboard (Vite)
+├── API_CONTRACT.md  ARCHITECTURE.md  DATA_MODEL.md  PROJECT.md  TECH_STACK.md
+├── ASSUMPTIONS.md   RESEARCH.md  CLAUDE.md   # decisions, grounding research, build rulebook
+└── docs/                               # challenge specs, local-dev guide, screenshots
+```
+
+For the generic multi-option skeleton readme (Options A/B/D, MySQL schema, Hand Viewer,
+full port reference), see [`docs/local-development.md`](docs/local-development.md).
+</content>
